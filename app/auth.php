@@ -61,7 +61,26 @@ function current_garage(bool $reload = false): ?array
     $loaded = true;
 
     $user = current_user();
-    if (!$user || empty($user['garage_id'])) {
+    if (!$user) {
+        $garage = null;
+        return null;
+    }
+
+    // An administrator can open any garage workspace. The selected garage is
+    // kept in the session; managers and staff always use their own garage.
+    if (is_admin($user)) {
+        $adminGarageId = (int) ($_SESSION['admin_garage_id'] ?? 0);
+        if ($adminGarageId <= 0) {
+            $garage = null;
+            return null;
+        }
+        $stmt = db()->prepare('SELECT * FROM garages WHERE id = ?');
+        $stmt->execute([$adminGarageId]);
+        $garage = $stmt->fetch() ?: null;
+        return $garage;
+    }
+
+    if (empty($user['garage_id'])) {
         $garage = null;
         return null;
     }
@@ -154,13 +173,13 @@ function role_badge(string $role): string
 function can_manage_operations(?array $user = null): bool
 {
     $user = $user ?? current_user();
-    return $user !== null && in_array($user['role'], ['manager', 'technician'], true);
+    return $user !== null && ($user['role'] === 'administrator' || in_array($user['role'], ['manager', 'technician'], true));
 }
 
 function can_manage_team(?array $user = null): bool
 {
     $user = $user ?? current_user();
-    return $user !== null && $user['role'] === 'manager';
+    return $user !== null && in_array($user['role'], ['administrator', 'manager'], true);
 }
 
 function can_manage_settings(?array $user = null): bool
@@ -171,7 +190,7 @@ function can_manage_settings(?array $user = null): bool
 function can_manage_payments(?array $user = null): bool
 {
     $user = $user ?? current_user();
-    return $user !== null && $user['role'] === 'manager';
+    return $user !== null && in_array($user['role'], ['administrator', 'manager'], true);
 }
 
 function can_delete_records(?array $user = null): bool
@@ -185,7 +204,7 @@ function can_delete_records(?array $user = null): bool
 function can_update_job(?array $user = null): bool
 {
     $user = $user ?? current_user();
-    return $user !== null && in_array($user['role'], ['manager', 'technician', 'labor'], true);
+    return $user !== null && in_array($user['role'], ['administrator', 'manager', 'technician', 'labor'], true);
 }
 
 function home_path_for_user(array $user): string
@@ -215,8 +234,15 @@ function require_tenant_user(bool $allowExpired = false): array
 {
     $user = require_login();
 
+    // Administrators can open any garage workspace from the admin console.
+    // They bypass the subscription lock so they can still inspect or repair it.
     if ($user['role'] === 'administrator') {
-        redirect('/admin/');
+        if (!current_garage()) {
+            unset($_SESSION['admin_garage_id']);
+            flash('info', 'Choose a garage in the admin console, then click Open.');
+            redirect('/admin/');
+        }
+        return $user;
     }
 
     $garage = current_garage();
@@ -250,7 +276,7 @@ function require_admin(): array
 function require_manager(): array
 {
     $user = require_tenant_user();
-    if ($user['role'] !== 'manager') {
+    if (!is_manager($user) && !is_admin($user)) {
         flash('error', 'Only the garage manager can open that page.');
         redirect('/');
     }

@@ -60,7 +60,7 @@ if ($statusFilter !== '') {
 render_admin_header('Garages', 'admin');
 page_heading(
     'Garages',
-    'Every registered garage, its manager, team size, subscription status and confirmed expiry date.',
+    'Every registered garage, its manager, team size, subscription status and confirmed expiry date. Open a workspace to use all of its workshop menus.',
     ''
 );
 ?>
@@ -176,7 +176,10 @@ page_heading(
                         <td class="td-center"><?= (int) $garageRow['user_count'] ?></td>
                         <td class="td-center"><?= (int) $garageRow['order_count'] ?></td>
                         <td class="td-right">
-                            <a class="btn btn-sm" href="/admin/garage.php?id=<?= (int) $garageRow['id'] ?>"><?= icon('eye', 15) ?> View</a>
+                            <div class="cell-actions">
+                                <a class="btn btn-sm" href="/admin/garage.php?id=<?= (int) $garageRow['id'] ?>"><?= icon('eye', 15) ?> View</a>
+                                <?php render_open_workspace_form((int) $garageRow['id'], 'btn btn-primary btn-sm', 'Open'); ?>
+                            </div>
                         </td>
                     </tr>
                 <?php endforeach; ?>

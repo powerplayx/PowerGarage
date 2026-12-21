@@ -108,14 +108,8 @@ function render_theme_toggle(string $class = '', bool $withLabel = false): void
 | Garage workspace shell
 | ---------------------------------------------------------------------- */
 
-function render_header(string $title, string $active = '', array $options = []): void
+function workshop_nav_items(array $user): array
 {
-    $user = current_user();
-    $garage = current_garage();
-    $businessName = $garage ? setting('business_name', (string) $garage['name']) : PG_APP_NAME;
-    $pageTitle = $title !== '' ? $title . ' · ' . $businessName : $businessName;
-    $searchQuery = (string) ($options['search'] ?? '');
-
     $navItems = [
         ['', 'Dashboard', 'dashboard', 'dashboard'],
         ['orders.php', 'Repair orders', 'wrench', 'orders'],
@@ -129,6 +123,30 @@ function render_header(string $title, string $active = '', array $options = []):
         $navItems[] = ['billing.php', 'Billing', 'credit-card', 'billing'];
         $navItems[] = ['settings.php', 'Settings', 'settings', 'settings'];
     }
+
+    return $navItems;
+}
+
+function render_open_workspace_form(int $garageId, string $buttonClass = 'btn btn-primary btn-sm', string $label = 'Open workspace'): void
+{
+    ?>
+    <form class="inline-form" method="post" action="/admin/workspace.php">
+        <?= csrf_field() ?>
+        <input type="hidden" name="id" value="<?= $garageId ?>">
+        <button class="<?= e($buttonClass) ?>" type="submit"><?= icon('dashboard', 15) ?><span><?= e($label) ?></span></button>
+    </form>
+    <?php
+}
+
+function render_header(string $title, string $active = '', array $options = []): void
+{
+    $user = current_user();
+    $garage = current_garage();
+    $businessName = $garage ? setting('business_name', (string) $garage['name']) : PG_APP_NAME;
+    $pageTitle = $title !== '' ? $title . ' · ' . $businessName : $businessName;
+    $searchQuery = (string) ($options['search'] ?? '');
+
+    $navItems = workshop_nav_items($user);
 
     header('Content-Type: text/html; charset=UTF-8');
     ?>
@@ -149,7 +167,7 @@ function render_header(string $title, string $active = '', array $options = []):
 <a class="skip-link" href="#main-content">Skip to content</a>
 <div class="app-shell">
     <aside class="sidebar" id="sidebar" aria-label="Main navigation">
-        <?php render_sidebar_brand('/', $businessName, 'Garage management'); ?>
+        <?php render_sidebar_brand('/', $businessName, is_admin($user) ? 'Administrator workspace' : 'Garage management'); ?>
 
         <nav class="nav">
             <p class="nav-label">Workshop</p>
@@ -186,6 +204,11 @@ function render_header(string $title, string $active = '', array $options = []):
                 <button type="submit" class="global-search-submit">Search</button>
             </form>
             <div class="topbar-actions">
+                <?php if (is_admin($user)): ?>
+                    <a class="btn btn-secondary btn-sm" href="/admin/" aria-label="Open the administrator console">
+                        <?= icon('shield', 16) ?><span>Admin console</span>
+                    </a>
+                <?php endif; ?>
                 <?php render_theme_toggle('icon-btn'); ?>
                 <?php if (can_manage_operations($user)): ?>
                     <a class="btn btn-primary btn-sm" href="/order_form.php" aria-label="New repair order">
@@ -225,6 +248,8 @@ function render_admin_header(string $title, string $active = 'admin'): void
         ['/admin/', 'Garages', 'building', 'admin'],
         ['/admin/emails.php', 'Email log', 'inbox', 'emails'],
     ];
+    $workspaceGarage = current_garage();
+    $workspaceNavItems = $workspaceGarage ? workshop_nav_items($user) : [];
 
     header('Content-Type: text/html; charset=UTF-8');
     ?>
@@ -255,6 +280,15 @@ function render_admin_header(string $title, string $active = 'admin'): void
                     <span><?= e($label) ?></span>
                 </a>
             <?php endforeach; ?>
+            <?php if ($workspaceGarage): ?>
+                <p class="nav-label">Workspace · <?= e($workspaceGarage['name']) ?></p>
+                <?php foreach ($workspaceNavItems as [$href, $label, $iconName, $key]): ?>
+                    <a class="nav-link<?= $active === $key ? ' is-active' : '' ?>" href="/<?= e($href) ?>"<?= $active === $key ? ' aria-current="page"' : '' ?>>
+                        <?= icon($iconName, 19) ?>
+                        <span><?= e($label) ?></span>
+                    </a>
+                <?php endforeach; ?>
+            <?php endif; ?>
         </nav>
 
         <div class="sidebar-spacer"></div>

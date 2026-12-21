@@ -10,7 +10,7 @@ if (!$garage) {
     redirect('/login.php');
 }
 
-if (!is_manager($user)) {
+if (!is_manager($user) && !is_admin($user)) {
     if (garage_is_expired($garage)) {
         redirect('/expired.php');
     }

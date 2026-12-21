@@ -9,7 +9,7 @@ A multi-garage PHP + MariaDB workshop management application for car garages. Ea
 - **Published directory:** `/home/deck/Documents/www/powerplayx.com/PowerGarage/`
 - **Published URL on this server:** <http://127.0.0.1/PowerGarage/>
 - **Public site URL:** <https://powerplayx.com/PowerGarage/>
-- **Version:** v0.52 (build 2)
+- **Version:** v0.53 (build 3)
 - **Currency:** Thai baht (฿) by default, configurable per garage
 
 ## Initial accounts
@@ -33,6 +33,7 @@ Multi-garage platform:
 - **Email verification** — a 6-digit code is emailed to the manager. The account cannot sign in until the code is confirmed. Codes expire after 30 minutes, allow 5 attempts and can be resent after a 60-second cooldown.
 - **Administrator notification** — once the manager confirms the email, an email is sent to the platform administrator(s) with the new garage details and its trial expiry date.
 - **Administrator console** — summary counts and a per-garage table with manager, status, verified date, expiry date, team size and job count.
+- **Administrator workspace** — administrators can open any garage from the console and use that garage's full workshop menu, then switch to another garage.
 - **Subscription tracking** — expiry status is derived from the confirmed expiry date: Pending verification, Active, Expiring soon, Expired or No expiry set.
 - **Bill attachments** — the administrator uploads a PDF/JPG/PNG/WebP subscription bill with the expiry date it confirms. The uploaded file is stored privately under `storage/bills/` and can be downloaded by administrators and that garage's manager.
 - **Expired garage lock** — an expired garage's manager is sent to the Billing page, while staff see an access-paused page. A new bill with a future expiry date restores access automatically.
@@ -57,21 +58,22 @@ Garage workflow:
 | Action | Administrator | Garage Manager | Technician | Labor |
 | --- | --- | --- | --- | --- |
 | Administrator console, expiry, bill attachments | Yes | — | — | — |
-| Manager account, billing and expiry | — | Yes | — | — |
-| Settings | — | Yes | — | — |
-| Create/edit Technician and Labor accounts | — | Yes | — | — |
-| Customers and vehicles: create/edit | — | Yes | Yes | — |
-| Customers and vehicles: view | — | Yes | Yes | Yes |
-| Repair orders and line items: create/edit | — | Yes | Yes | — |
-| View repair orders | — | Yes | Yes | Yes |
-| Update job status | — | Yes | Yes | Yes |
-| Update diagnosis and mechanic | — | Yes | Yes | Yes |
-| Record/remove payments | — | Yes | — | — |
-| Delete customers, vehicles and orders | — | Yes | — | — |
-| View/print bills | — | Yes | Yes | Yes |
+| Full workshop menu for a selected garage | Yes (any garage) | Yes (own garage) | Role-limited | Role-limited |
+| Billing and expiry | Yes (selected garage) | Yes | — | — |
+| Settings | Yes (selected garage) | Yes | — | — |
+| Create/edit Technician and Labor accounts | Yes (selected garage) | Yes | — | — |
+| Customers and vehicles: create/edit | Yes | Yes | Yes | — |
+| Customers and vehicles: view | Yes | Yes | Yes | Yes |
+| Repair orders and line items: create/edit | Yes | Yes | Yes | — |
+| View repair orders | Yes | Yes | Yes | Yes |
+| Update job status | Yes | Yes | Yes | Yes |
+| Update diagnosis and mechanic | Yes | Yes | Yes | Yes |
+| Record/remove payments | Yes | Yes | — | — |
+| Delete customers, vehicles and orders | Yes | Yes | — | — |
+| View/print bills | Yes | Yes | Yes | Yes |
 | Download subscription bills | Yes | Yes (own garage) | — | — |
 
-Administrators manage the platform and subscriptions; they do not open customer or repair records. A garage has one manager account, created during registration. Managers create Technician and Labor accounts from **Team**.
+Administrators can open any garage with **Admin → Garages → Open** and work inside its complete workshop menu with full access, then switch to another garage. They bypass the expired-garage lock in that workspace so they can repair subscription data. A garage has one manager account, created during registration. Managers create Technician and Labor accounts from **Team**.
 
 ## Registration and email verification
 
@@ -388,7 +390,7 @@ The built-in SMTP client supports STARTTLS (`tls`), implicit TLS (`ssl`), plain 
 - Sessions use the dedicated cookie name `powergarage_session`, a mount-path-scoped path, and the `Secure` flag when HTTPS is detected.
 - Default passwords are documented above. Change them after first sign-in.
 - Managers self-register with email verification. Technicians and Labor are created by a manager. A manager cannot create another manager or an administrator.
-- Administrator accounts cannot open workshop records; garage accounts cannot open the administrator console.
+- Administrator accounts can open any garage workspace with full access; garage accounts cannot open the administrator console. Protect administrator credentials carefully.
 - Passwords are stored with PHP's `password_hash`; the default accounts should be changed immediately.
 - All writes use prepared statements and CSRF tokens. Displayed values are escaped.
 - All records, settings, users and bills are scoped by garage ID; bill downloads verify ownership.
@@ -436,7 +438,8 @@ PowerGarage/
 │   └── admin/
 │       ├── index.php       All garages, summary and expiry
 │       ├── garage.php      Garage detail, bill upload, history
-│       └── emails.php      Administrator email log
+│       ├── emails.php      Administrator email log
+│       └── workspace.php   Select a garage workspace for the administrator
 ├── deploy/
 │   ├── powerplayx.htaccess  Apache rules for the published /PowerGarage/ path
 │   └── powerplayx.user.ini   PHP-FPM upload and error-display limits

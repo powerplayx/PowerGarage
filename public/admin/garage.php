@@ -118,6 +118,9 @@ render_admin_header($garage['name'], 'admin');
             <span><?= icon('calendar', 14) ?><?= $garage['expires_at'] ? 'Expires ' . e(format_date($garage['expires_at'], 'd M Y')) : 'Expiry not set' ?></span>
         </div>
     </div>
+    <div class="page-actions">
+        <?php render_open_workspace_form((int) $garage['id'], 'btn btn-primary', 'Open workspace'); ?>
+    </div>
 </div>
 
 <?php if (empty($garage['verified_at'])): ?>
