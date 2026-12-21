@@ -1,0 +1,11 @@
+# Local configuration and database/mail credentials.
+/config.php
+
+# Uploaded subscription bills are runtime data, not source code.
+/storage/bills/*
+!/storage/bills/.gitkeep
+
+# Local environment files and logs.
+.env
+*.log
+.DS_Store

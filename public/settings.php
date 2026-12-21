@@ -1,0 +1,190 @@
+<?php
+declare(strict_types=1);
+
+require __DIR__ . '/../app/bootstrap.php';
+require_tenant_user();
+require_permission('manage_settings');
+
+$keys = [
+    'business_name',
+    'business_address',
+    'business_phone',
+    'business_email',
+    'tax_id',
+    'invoice_prefix',
+    'tax_rate',
+    'currency_symbol',
+    'invoice_footer',
+    'default_paper',
+];
+
+$values = [];
+foreach ($keys as $key) {
+    $defaults = [
+        'business_name' => 'PowerGarage',
+        'invoice_prefix' => 'PG',
+        'tax_rate' => '7',
+        'currency_symbol' => '฿',
+        'invoice_footer' => 'Thank you for choosing PowerGarage. Please keep this invoice for your records.',
+        'default_paper' => 'A4',
+    ];
+    $values[$key] = setting($key, $defaults[$key] ?? '');
+}
+
+$errors = [];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
+
+    foreach ($keys as $key) {
+        $values[$key] = clean_text(post_str($key), $key === 'business_address' || $key === 'invoice_footer' ? 1500 : 150);
+    }
+
+    if ($values['business_name'] === '') {
+        $errors['business_name'] = 'Enter the name shown on bills and invoices.';
+    }
+    if ($values['business_email'] !== '' && !filter_var($values['business_email'], FILTER_VALIDATE_EMAIL)) {
+        $errors['business_email'] = 'Enter a valid email address, or leave it empty.';
+    }
+    $prefix = $values['invoice_prefix'] === '' ? 'PG' : $values['invoice_prefix'];
+    if (!preg_match('/^[A-Za-z0-9_-]{1,12}$/', $prefix)) {
+        $errors['invoice_prefix'] = 'Use 1–12 letters, numbers, hyphens or underscores.';
+    }
+    $taxRate = parse_number($values['tax_rate']);
+    if ($taxRate === null || $taxRate < 0 || $taxRate > 100) {
+        $errors['tax_rate'] = 'Enter a VAT rate between 0 and 100.';
+    }
+    if ($values['currency_symbol'] === '') {
+        $errors['currency_symbol'] = 'Enter a currency symbol, for example ฿ or $.';
+    }
+    if (!in_array($values['default_paper'], ['A4', 'B4'], true)) {
+        $errors['default_paper'] = 'Choose A4 or B4.';
+    }
+
+    if ($errors) {
+        flash('error', 'Please check the highlighted settings and try again.');
+    } else {
+        $values['invoice_prefix'] = $prefix;
+        try {
+            $pdo = db();
+            $pdo->beginTransaction();
+            foreach ($keys as $key) {
+                save_setting($key, (string) $values[$key]);
+            }
+            $pdo->commit();
+            sync_garage_profile(tenant_garage_id());
+            flash('success', 'Settings saved. New bills will use these details.');
+            redirect('/settings.php');
+        } catch (Throwable $e) {
+            if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+}
+
+render_header('Settings', 'settings');
+page_heading('Settings', 'Business details used on every customer bill, along with invoice numbering and VAT defaults.');
+?>
+
+<div class="settings-grid">
+    <form method="post" action="/settings.php">
+        <?= csrf_field() ?>
+
+        <div class="card form-card">
+            <div class="form-section">
+                <div class="form-section-title"><?= icon('file', 15) ?> Garage details</div>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="business_name">Business name <span class="required">*</span></label>
+                        <input id="business_name" name="business_name" type="text" value="<?= e($values['business_name']) ?>" maxlength="150" required<?= isset($errors['business_name']) ? ' class="is-invalid"' : '' ?>>
+                        <?php if (isset($errors['business_name'])): ?><div class="field-error"><?= e($errors['business_name']) ?></div><?php endif; ?>
+                    </div>
+                    <div class="form-field">
+                        <label for="tax_id">Tax ID <span class="optional">optional</span></label>
+                        <input id="tax_id" name="tax_id" type="text" value="<?= e($values['tax_id']) ?>" maxlength="150" placeholder="Company tax identification number">
+                    </div>
+                    <div class="form-field">
+                        <label for="business_phone">Phone <span class="optional">optional</span></label>
+                        <input id="business_phone" name="business_phone" type="text" value="<?= e($values['business_phone']) ?>" maxlength="150" placeholder="Workshop phone number">
+                    </div>
+                    <div class="form-field">
+                        <label for="business_email">Email <span class="optional">optional</span></label>
+                        <input id="business_email" name="business_email" type="email" value="<?= e($values['business_email']) ?>" maxlength="150" placeholder="service@example.com"<?= isset($errors['business_email']) ? ' class="is-invalid"' : '' ?>>
+                        <?php if (isset($errors['business_email'])): ?><div class="field-error"><?= e($errors['business_email']) ?></div><?php endif; ?>
+                    </div>
+                    <div class="form-field full">
+                        <label for="business_address">Address <span class="optional">optional</span></label>
+                        <textarea id="business_address" name="business_address" rows="3" maxlength="1500" placeholder="Workshop address shown on the invoice header"><?= e($values['business_address']) ?></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title"><?= icon('receipt', 15) ?> Invoice defaults</div>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="invoice_prefix">Invoice / order prefix</label>
+                        <input id="invoice_prefix" name="invoice_prefix" type="text" value="<?= e($values['invoice_prefix']) ?>" maxlength="12" required<?= isset($errors['invoice_prefix']) ? ' class="is-invalid"' : '' ?>>
+                        <?php if (isset($errors['invoice_prefix'])): ?><div class="field-error"><?= e($errors['invoice_prefix']) ?></div><?php endif; ?>
+                        <div class="form-hint">Used for new order numbers, e.g. PG-20261221-001.</div>
+                    </div>
+                    <div class="form-field">
+                        <label for="tax_rate">Default VAT rate (%)</label>
+                        <input id="tax_rate" name="tax_rate" type="number" value="<?= e($values['tax_rate']) ?>" min="0" max="100" step="0.01" required<?= isset($errors['tax_rate']) ? ' class="is-invalid"' : '' ?>>
+                        <?php if (isset($errors['tax_rate'])): ?><div class="field-error"><?= e($errors['tax_rate']) ?></div><?php endif; ?>
+                        <div class="form-hint">New repair orders start with this rate. Set to 0 if not VAT registered.</div>
+                    </div>
+                    <div class="form-field">
+                        <label for="currency_symbol">Currency symbol</label>
+                        <input id="currency_symbol" name="currency_symbol" type="text" value="<?= e($values['currency_symbol']) ?>" maxlength="8" required<?= isset($errors['currency_symbol']) ? ' class="is-invalid"' : '' ?>>
+                        <?php if (isset($errors['currency_symbol'])): ?><div class="field-error"><?= e($errors['currency_symbol']) ?></div><?php endif; ?>
+                    </div>
+                    <div class="form-field">
+                        <label for="default_paper">Default bill paper</label>
+                        <select id="default_paper" name="default_paper">
+                            <option value="A4"<?= $values['default_paper'] === 'A4' ? ' selected' : '' ?>>A4 — 210 × 297 mm</option>
+                            <option value="B4"<?= $values['default_paper'] === 'B4' ? ' selected' : '' ?>>B4 — 257 × 364 mm</option>
+                        </select>
+                        <?php if (isset($errors['default_paper'])): ?><div class="field-error"><?= e($errors['default_paper']) ?></div><?php endif; ?>
+                    </div>
+                    <div class="form-field full">
+                        <label for="invoice_footer">Invoice footer message <span class="optional">optional</span></label>
+                        <textarea id="invoice_footer" name="invoice_footer" rows="3" maxlength="1500" placeholder="Thank-you message, payment terms or warranty note shown at the bottom of the bill."><?= e($values['invoice_footer']) ?></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit"><?= icon('check', 17) ?> Save settings</button>
+                <a class="btn btn-secondary" href="/settings.php">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    <aside class="settings-side">
+        <div class="card card-body">
+            <h3 style="margin-bottom: 12px;">How invoice settings work</h3>
+            <div class="tip-list">
+                <div class="tip-item"><?= icon('file', 16) ?><span>The garage name, address, phone, email and Tax ID are printed in the invoice header.</span></div>
+                <div class="tip-item"><?= icon('receipt', 16) ?><span>Order numbers use the prefix and service date, for example <strong><?= e($values['invoice_prefix'] ?: 'PG') ?>-20261221-001</strong>. Existing numbers do not change.</span></div>
+                <div class="tip-item"><?= icon('banknote', 16) ?><span>The default VAT rate is copied to each new repair order. You can change it on an individual order.</span></div>
+                <div class="tip-item"><?= icon('printer', 16) ?><span>Every bill can be printed on A4 (210 × 297 mm) or B4 (257 × 364 mm), or saved as a PDF.</span></div>
+                <div class="tip-item"><?= icon('wrench', 16) ?><span>The invoice footer is suitable for payment terms, warranty information or a thank-you message.</span></div>
+            </div>
+        </div>
+
+        <div class="card card-body">
+            <h3 style="margin-bottom: 10px;">Database</h3>
+            <dl class="definition">
+                <div><dt>Database</dt><dd class="mono"><?= e(PG_DB_NAME) ?></dd></div>
+                <div style="margin-top: 8px;"><dt>Host</dt><dd class="mono"><?= e(PG_DB_HOST) ?></dd></div>
+            </dl>
+            <p class="form-hint" style="margin-top: 12px;">Connection details live in <span class="mono">config.php</span>. Back up the database regularly.</p>
+        </div>
+    </aside>
+</div>
+
+<?php
+render_footer();

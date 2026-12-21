@@ -1,0 +1,39 @@
+# PowerGarage deployment for https://powerplayx.com/PowerGarage/
+# The application source stays in this directory; public files are exposed from
+# the project root through symlinks, while internal files remain protected.
+
+Options -Indexes
+DirectoryIndex index.php
+
+# Tell the application where it is mounted and what public URL it should use in
+# verification emails. Remove these if the folder or domain is changed.
+SetEnv PG_BASE_PATH /PowerGarage
+SetEnv PG_APP_URL https://powerplayx.com/PowerGarage
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "same-origin"
+</IfModule>
+
+# Never expose the source app, database files, uploaded bills, or the untouched
+# public/ copy that the root symlinks point to.
+<If "%{REQUEST_URI} =~ m#^/PowerGarage/(app|database|storage|public)(/|$)#">
+    Require all denied
+</If>
+
+# Deployment files and source documents are not web content.
+<FilesMatch "^(\.|README\.md$|run\.sh$|config.*\.php$|composer\.(json|lock)$)">
+    Require all denied
+</FilesMatch>
+<FilesMatch "\.(sql|ini|md|log|sh)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_php.c>
+    php_value upload_max_filesize 8M
+    php_value post_max_size 12M
+    php_value max_file_uploads 20
+    php_value max_execution_time 60
+    php_value memory_limit 256M
+</IfModule>
