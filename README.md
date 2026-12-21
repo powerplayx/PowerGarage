@@ -9,7 +9,7 @@ A multi-garage PHP + MariaDB workshop management application for car garages. Ea
 - **Published directory:** `/home/deck/Documents/www/powerplayx.com/PowerGarage/`
 - **Published URL on this server:** <http://127.0.0.1/PowerGarage/>
 - **Public site URL:** <https://powerplayx.com/PowerGarage/>
-- **Version:** v0.57 (build 7)
+- **Version:** v0.58 (build 8)
 - **Currency:** Thai baht (฿) by default, configurable per garage
 
 ## Initial accounts
@@ -234,7 +234,7 @@ mariadb -u deck -p0000 PowerGarage < database/sample_data.sql
 
 ### Importing the NES Auto Shop legacy bills
 
-`database/import_nes_autoshop.php` is a one-off migration helper for the old `local_nesautoshop` database:
+`database/import_nes_autoshop.php` imports the old `local_nesautoshop` database into a new garage and can re-import missing bills later:
 
 ```bash
 NES_MANAGER_PASSWORD='choose-a-password' php database/import_nes_autoshop.php \
@@ -242,6 +242,19 @@ NES_MANAGER_PASSWORD='choose-a-password' php database/import_nes_autoshop.php \
 ```
 
 It imports only bills whose `rec_owner` is `nes_auto_shop`, removes duplicate bill header rows by `bill_id`, imports active detail lines (deleted `D` lines are skipped), converts old mileage-note lines into the order's mileage, and creates customer/vehicle records from the old customer label and plate/code fields. Imported bills are archived as completed and fully paid; the original bill ID, status, totals and paid amounts are kept in the order's internal notes. Negative legacy totals are archived as zero because the new billing model has no negative invoice totals.
+
+After the first import, the garage and manager already exist, so the initial command is intentionally refused. To restore deleted old bills, run the re-import mode against the existing garage (no manager password is needed):
+
+```bash
+# Re-import every source bill that is missing from the garage.
+php database/import_nes_autoshop.php --reimport
+
+# Or restore one bill by its PowerGarage order number or old bill ID.
+php database/import_nes_autoshop.php --reimport --bill-no=NES-13097
+php database/import_nes_autoshop.php --reimport --bill-id='<old bill id>'
+```
+
+Re-import finds the existing garage by name, reuses existing customers and vehicles (recreating any that were deleted), skips orders whose `NES-<runno>` number is already present, and restores the missing order, its line items and its archived payment. It is safe to run repeatedly. In the web app, delete the bill's payments first if the bill was archived as paid; a repair order with payments cannot be deleted.
 
 ### Upgrading an older single-garage installation
 
