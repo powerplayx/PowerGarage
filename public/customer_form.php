@@ -102,8 +102,8 @@ render_header($isEdit ? 'Edit customer' : 'New customer', 'customers');
             <div class="form-grid">
                 <div class="form-field">
                     <label for="name">Customer name <span class="required">*</span></label>
-                    <input id="name" name="name" type="text" value="<?= e($values['name']) ?>" maxlength="150" required autocomplete="name" placeholder="e.g. Somchai Jaidee"<?= isset($errors['name']) ? ' class="is-invalid"' : '' ?>>
-                    <?php if (isset($errors['name'])): ?><div class="field-error"><?= e($errors['name']) ?></div><?php endif; ?>
+                    <input id="name" name="name" type="text" value="<?= data_text($values['name']) ?>" maxlength="150" required autocomplete="name" placeholder="e.g. Somchai Jaidee"<?= isset($errors['name']) ? ' class="is-invalid"' : '' ?>>
+                    <?php if (isset($errors['name'])): ?><div class="field-error"><?= data_text($errors['name']) ?></div><?php endif; ?>
                 </div>
                 <div class="form-field">
                     <label for="phone">Mobile phone <span class="required">*</span></label>

@@ -58,13 +58,13 @@ if ($status === 'cancelled') {
 header('Content-Type: text/html; charset=UTF-8');
 ?>
 <!doctype html>
-<html lang="en">
+<html lang="<?= e(current_language()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="pg-base-path" content="<?= e(PG_BASE_PATH) ?>">
     <meta name="pg-version" content="<?= e(app_version()) ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Invoice <?= e($order['order_no']) ?> · <?= e($businessName) ?></title>
+    <title>Invoice <?= data_text($order['order_no']) ?> · <?= data_text($businessName) ?></title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/assets/invoice.css?v=<?= e(app_version()) ?>">
     <style>
@@ -81,6 +81,7 @@ header('Content-Type: text/html; charset=UTF-8');
         <span class="toolbar-paper-label">Bill preview · <?= e($paperLabel) ?></span>
     </div>
     <div class="toolbar-group">
+        <a class="toolbar-link" href="<?= e(language_switch_url(current_language() === 'th' ? 'en' : 'th')) ?>" title="<?= e(current_language() === 'th' ? 'Switch to English' : 'Switch to Thai') ?>" aria-label="<?= e(current_language() === 'th' ? 'Switch to English' : 'Switch to Thai') ?>"><?= current_language() === 'th' ? 'EN' : 'ไทย' ?></a>
         <span class="toolbar-paper-label">Paper</span>
         <a class="paper-option<?= $paper === 'A4' ? ' is-current' : '' ?>" href="/invoice.php?id=<?= $id ?>&paper=A4">A4</a>
         <a class="paper-option<?= $paper === 'B4' ? ' is-current' : '' ?>" href="/invoice.php?id=<?= $id ?>&paper=B4">B4</a>
@@ -101,7 +102,7 @@ header('Content-Type: text/html; charset=UTF-8');
                         <?php if ($logoUrl !== ''): ?><img src="<?= e($logoUrl) ?>" alt=""><?php else: ?><?= icon('wrench', 24) ?><?php endif; ?>
                     </span>
                     <div>
-                        <div class="company-name"><?= e($businessName) ?></div>
+                        <div class="company-name"><?= data_text($businessName) ?></div>
                         <div class="company-tagline">Vehicle service &amp; repair</div>
                     </div>
                 </div>
@@ -129,7 +130,7 @@ header('Content-Type: text/html; charset=UTF-8');
                     </tr>
                     <tr>
                         <th>Issued</th>
-                        <td><?= e(date('d M Y')) ?></td>
+                        <td><?= e(localize_date_string(date('d M Y'))) ?></td>
                     </tr>
                     <tr>
                         <th>Status</th>
@@ -142,18 +143,18 @@ header('Content-Type: text/html; charset=UTF-8');
         <section class="bill-grid">
             <div class="bill-box">
                 <h3>Bill to</h3>
-                <div class="bill-name"><?= e($order['customer_name']) ?></div>
+                <div class="bill-name" translate="no"><?= data_text($order['customer_name']) ?></div>
                 <div class="bill-lines">
                     <?php if ($order['customer_phone'] !== ''): ?><div><span class="bill-label">Mobile</span> <?= e($order['customer_phone']) ?></div><?php endif; ?>
                     <?php if ($order['customer_email'] !== ''): ?><div><span class="bill-label">Email</span> <?= e($order['customer_email']) ?></div><?php endif; ?>
-                    <?php if ($order['customer_address']): ?><div class="bill-address"><?= nl2br(e($order['customer_address'])) ?></div><?php endif; ?>
+                    <?php if ($order['customer_address']): ?><div class="bill-address" translate="no"><?= nl2br(e($order['customer_address'])) ?></div><?php endif; ?>
                 </div>
             </div>
             <div class="bill-box">
                 <h3>Vehicle</h3>
-                <div class="bill-plate"><?= e(plate_text($order)) ?></div>
+                <div class="bill-plate" translate="no"><?= data_text(plate_text($order)) ?></div>
                 <div class="bill-lines">
-                    <?php if (vehicle_name($order) !== ''): ?><div><span class="bill-label">Model</span> <?= e(vehicle_name($order)) ?></div><?php endif; ?>
+                    <?php if (vehicle_name($order) !== ''): ?><div><span class="bill-label">Model</span> <?= data_text(vehicle_name($order)) ?></div><?php endif; ?>
                     <?php if (!empty($order['vin'])): ?><div><span class="bill-label">VIN</span> <span class="mono"><?= e($order['vin']) ?></span></div><?php endif; ?>
                     <div><span class="bill-label">Mileage in</span> <?= $order['mileage_in'] !== null ? number_format((int) $order['mileage_in']) . ' km' : '—' ?></div>
                     <?php if ($order['color'] !== ''): ?><div><span class="bill-label">Colour</span> <?= e($order['color']) ?></div><?php endif; ?>
@@ -180,7 +181,7 @@ header('Content-Type: text/html; charset=UTF-8');
                     <tr>
                         <td class="col-no"><?= $index + 1 ?></td>
                         <td class="col-type"><span class="type-label type-<?= e($item['item_type']) ?>"><?= e(item_type_label($item['item_type'])) ?></span></td>
-                        <td class="col-desc"><?= e($item['description']) ?></td>
+                        <td class="col-desc" translate="no"><?= e($item['description']) ?></td>
                         <td class="col-qty"><?= e(format_qty((float) $item['quantity'])) ?></td>
                         <td class="col-price"><?= money((float) $item['unit_price']) ?></td>
                         <td class="col-amount"><?= money((float) $item['quantity'] * (float) $item['unit_price']) ?></td>
@@ -252,7 +253,7 @@ header('Content-Type: text/html; charset=UTF-8');
         </div>
 
         <div class="invoice-bottom-note">
-            <?= e($businessName) ?><?= $businessPhone !== '' ? ' · ' . e($businessPhone) : '' ?><?= $taxId !== '' ? ' · Tax ID ' . e($taxId) : '' ?>
+            <?= data_text($businessName) ?><?= $businessPhone !== '' ? ' · ' . e($businessPhone) : '' ?><?= $taxId !== '' ? ' · Tax ID ' . e($taxId) : '' ?>
         </div>
     </article>
 </div>

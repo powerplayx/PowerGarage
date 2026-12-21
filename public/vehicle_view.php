@@ -60,13 +60,13 @@ if ($canDelete && $canDeleteRecords) {
         . '</form>';
 }
 
-render_header(plate_text($vehicle), 'vehicles');
+render_header(data_marker(plate_text($vehicle)), 'vehicles');
 ?>
 <a class="back-link" href="/vehicles.php"><?= icon('arrow-left', 15) ?> All vehicles</a>
-<?php page_heading(plate_text($vehicle), vehicle_name($vehicle) ?: 'Vehicle details', $actions); ?>
+<?php page_heading(data_marker(plate_text($vehicle)), vehicle_name($vehicle) !== '' ? data_marker(vehicle_name($vehicle)) : 'Vehicle details', $actions); ?>
 
 <div class="detail-meta mb-2" style="margin-top: -10px;">
-    <span><?= icon('user', 14) ?><a href="/customer_view.php?id=<?= (int) $vehicle['customer_id'] ?>"><?= e($vehicle['customer_name']) ?></a></span>
+    <span><?= icon('user', 14) ?><a href="/customer_view.php?id=<?= (int) $vehicle['customer_id'] ?>"><?= data_text($vehicle['customer_name']) ?></a></span>
     <span><?= icon('phone', 14) ?><?= e($vehicle['customer_phone']) ?></span>
     <?php if ($vehicle['plate_province'] !== ''): ?><span><?= icon('map-pin', 14) ?><?= e($vehicle['plate_province']) ?></span><?php endif; ?>
 </div>
@@ -83,7 +83,7 @@ render_header(plate_text($vehicle), 'vehicles');
             <div class="card-header"><div><h2>Vehicle details</h2></div></div>
             <div class="card-body">
                 <dl class="definition-grid definition-grid-3">
-                    <div><dt>Car plate</dt><dd class="strong"><?= e(plate_text($vehicle)) ?></dd></div>
+                    <div><dt>Car plate</dt><dd class="strong"><?= data_text(plate_text($vehicle)) ?></dd></div>
                     <div><dt>Make</dt><dd><?= $vehicle['make'] !== '' ? e($vehicle['make']) : '—' ?></dd></div>
                     <div><dt>Model</dt><dd><?= $vehicle['model'] !== '' ? e($vehicle['model']) : '—' ?></dd></div>
                     <div><dt>Year</dt><dd><?= $vehicle['year'] ? e((string) $vehicle['year']) : '—' ?></dd></div>
@@ -94,7 +94,7 @@ render_header(plate_text($vehicle), 'vehicles');
                 <?php if ($vehicle['notes']): ?>
                     <div class="job-note mt-2">
                         <h4>Vehicle notes</h4>
-                        <p><?= nl2br(e($vehicle['notes'])) ?></p>
+                        <p translate="no"><?= nl2br(e($vehicle['notes'])) ?></p>
                     </div>
                 <?php endif; ?>
             </div>
@@ -157,9 +157,9 @@ render_header(plate_text($vehicle), 'vehicles');
             <div class="card-body">
                 <div class="mini-list">
                     <a class="mini-item" href="/customer_view.php?id=<?= (int) $vehicle['customer_id'] ?>">
-                        <span class="avatar"><?= e(initials($vehicle['customer_name'])) ?></span>
+                        <span class="avatar"><?= data_text(initials($vehicle['customer_name'])) ?></span>
                         <span class="mini-body">
-                            <span class="mini-title"><?= e($vehicle['customer_name']) ?></span>
+                            <span class="mini-title"><?= data_text($vehicle['customer_name']) ?></span>
                             <span class="mini-sub"><?= e($vehicle['customer_phone']) ?></span>
                         </span>
                         <span class="mini-side"><?= icon('chevron-right', 16) ?></span>

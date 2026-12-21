@@ -65,15 +65,15 @@ if ($canDelete && $canDeleteRecords) {
         . '</form>';
 }
 
-render_header($customer['name'], 'customers');
+render_header(data_marker($customer['name']), 'customers');
 ?>
 <a class="back-link" href="/customers.php"><?= icon('arrow-left', 15) ?> All customers</a>
 
 <div class="profile-card">
     <div class="profile-main">
-        <span class="profile-avatar"><?= e(initials($customer['name'])) ?></span>
+        <span class="profile-avatar"><?= data_text(initials($customer['name'])) ?></span>
         <div>
-            <div class="profile-name"><?= e($customer['name']) ?></div>
+            <div class="profile-name"><?= data_text($customer['name']) ?></div>
             <div class="profile-contact">
                 <span><?= icon('phone', 14) ?> <a href="tel:<?= e(preg_replace('/[^0-9+]/', '', (string) $customer['phone'])) ?>"><?= e($customer['phone']) ?></a></span>
                 <?php if ($customer['email'] !== ''): ?>
@@ -114,7 +114,7 @@ render_header($customer['name'], 'customers');
                     <div class="vehicle-grid">
                         <?php foreach ($vehicles as $vehicle): ?>
                             <a class="vehicle-card" href="/vehicle_view.php?id=<?= (int) $vehicle['id'] ?>">
-                                <span class="plate"><?= e(plate_text($vehicle)) ?></span>
+                                <span class="plate"><?= data_text(plate_text($vehicle)) ?></span>
                                 <span class="vehicle-name"><?= e(vehicle_name($vehicle) ?: 'Vehicle details not completed') ?></span>
                                 <span class="vehicle-meta">
                                     <?php if ($vehicle['color']): ?><span>Colour: <?= e($vehicle['color']) ?></span><?php endif; ?>
@@ -171,8 +171,8 @@ render_header($customer['name'], 'customers');
                                     <td class="cell-numeric"><?= e(format_date($order['service_date'])) ?></td>
                                     <td><a class="mono" href="/order_view.php?id=<?= (int) $order['id'] ?>"><?= e($order['order_no']) ?></a></td>
                                     <td>
-                                        <div class="cell-main"><?= e(plate_text($order)) ?></div>
-                                        <div class="cell-sub"><?= e(vehicle_name($order)) ?></div>
+                                        <div class="cell-main"><?= data_text(plate_text($order)) ?></div>
+                                        <div class="cell-sub"><?= data_text(vehicle_name($order)) ?></div>
                                     </td>
                                     <td><?= status_badge($order['status']) ?></td>
                                     <td class="td-right cell-numeric"><?= money($totals['total']) ?></td>
@@ -203,12 +203,12 @@ render_header($customer['name'], 'customers');
                     </div>
                     <div>
                         <h4>Address</h4>
-                        <p><?= $customer['address'] ? nl2br(e($customer['address'])) : 'Not provided' ?></p>
+                        <p translate="no"><?= $customer['address'] ? nl2br(e($customer['address'])) : 'Not provided' ?></p>
                     </div>
                     <?php if ($customer['notes']): ?>
                         <div>
                             <h4>Notes</h4>
-                            <p><?= nl2br(e($customer['notes'])) ?></p>
+                            <p translate="no"><?= nl2br(e($customer['notes'])) ?></p>
                         </div>
                     <?php endif; ?>
                 </div>

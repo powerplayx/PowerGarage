@@ -166,7 +166,7 @@ render_header($isEdit ? 'Edit vehicle' : 'New vehicle', 'vehicles');
                             <option value="">Select a customer…</option>
                             <?php foreach ($customers as $customer): ?>
                                 <option value="<?= (int) $customer['id'] ?>"<?= (int) $values['customer_id'] === (int) $customer['id'] ? ' selected' : '' ?>>
-                                    <?= e($customer['name']) ?> — <?= e($customer['phone']) ?>
+                                    <?= data_text($customer['name']) ?> — <?= e($customer['phone']) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>

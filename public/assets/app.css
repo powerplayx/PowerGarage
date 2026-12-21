@@ -1504,6 +1504,8 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
     .day-totals { padding-left: 0; }
     .profile-main { gap: 10px; }
     .profile-avatar { width: 44px; height: 44px; flex-basis: 44px; font-size: 15px; }
+    .auth-brand .brand-sub { display: none; }
+    .auth-lang-toggle { padding: 0 9px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1996,6 +1998,10 @@ html[data-theme="dark"] .theme-toggle .theme-icon-moon { display: none; }
     cursor: pointer;
 }
 .auth-theme-toggle:hover { color: #fff; background: rgba(255, 255, 255, .16); }
+.auth-top-actions { display: flex; align-items: center; gap: 8px; }
+.auth-lang-toggle { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; color: #dbe5f1; font-size: 12px; font-weight: 650; text-decoration: none; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16); border-radius: 10px; }
+.auth-lang-toggle:hover { color: #fff; text-decoration: none; background: rgba(255, 255, 255, .16); }
+.lang-choices { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Dark component adjustments where the light palette is hard-coded */
 html[data-theme="dark"] .flash-success { color: #8ce3ad; background: #103325; border-color: #1d573b; }

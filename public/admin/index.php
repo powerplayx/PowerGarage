@@ -149,7 +149,7 @@ page_heading(
                     <?php $gStatus = $garageRow['status']; ?>
                     <tr class="<?= $gStatus['key'] === 'expired' ? 'row-expired' : '' ?>">
                         <td>
-                            <div class="cell-main"><a href="/admin/garage.php?id=<?= (int) $garageRow['id'] ?>"><?= e($garageRow['name']) ?></a></div>
+                            <div class="cell-main"><a href="/admin/garage.php?id=<?= (int) $garageRow['id'] ?>"><?= data_text($garageRow['name']) ?></a></div>
                             <div class="cell-sub">
                                 <?= e($garageRow['phone'] ?: 'No phone') ?>
                                 <?php if ($garageRow['email']): ?> · <?= e($garageRow['email']) ?><?php endif; ?>
@@ -157,7 +157,7 @@ page_heading(
                         </td>
                         <td>
                             <?php if ($garageRow['manager_name']): ?>
-                                <div class="cell-main"><?= e($garageRow['manager_name']) ?></div>
+                                <div class="cell-main"><?= data_text($garageRow['manager_name']) ?></div>
                                 <div class="cell-sub"><?= e($garageRow['manager_email']) ?></div>
                             <?php else: ?>
                                 <span class="soft">No manager account</span>

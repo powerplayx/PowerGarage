@@ -28,5 +28,6 @@ exec php \
     -d opcache.revalidate_freq=0 \
     -d upload_max_filesize=8M \
     -d post_max_size=12M \
+    -d memory_limit=512M \
     -S "${HOST}:${PORT}" \
     -t public

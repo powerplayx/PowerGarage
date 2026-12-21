@@ -158,7 +158,7 @@ render_auth_header(
         </div>
         <div class="form-field">
             <label for="manager_name">Manager name <span class="required">*</span></label>
-            <input id="manager_name" name="manager_name" type="text" value="<?= e($values['manager_name']) ?>" maxlength="150" required autocomplete="name" placeholder="Full name"<?= isset($errors['manager_name']) ? ' class="is-invalid"' : '' ?>>
+            <input id="manager_name" name="manager_name" type="text" value="<?= data_text($values['manager_name']) ?>" maxlength="150" required autocomplete="name" placeholder="Full name"<?= isset($errors['manager_name']) ? ' class="is-invalid"' : '' ?>>
         </div>
         <div class="form-field">
             <label for="manager_email">Manager email <span class="required">*</span></label>

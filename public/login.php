@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             auth_login($user);
-            flash('success', 'Signed in as ' . $user['name'] . '.');
+            flash('success', 'Signed in as ' . data_marker($user['name']) . '.');
             redirect(home_path_for_user($user));
         }
     }

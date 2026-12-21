@@ -10,7 +10,7 @@ function render_flashes(): void
     foreach (take_flashes() as $flash): ?>
         <div class="flash flash-<?= e($flash['type'] ?? 'info') ?>" role="status">
             <span class="flash-icon"><?= icon(($flash['type'] ?? '') === 'error' ? 'alert' : 'check', 18) ?></span>
-            <span class="flash-text"><?= e($flash['message'] ?? '') ?></span>
+            <span class="flash-text"><?= e(str_replace(["\x1c", "\x1d"], '', (string) ($flash['message'] ?? ''))) ?></span>
             <button type="button" class="flash-close" data-dismiss aria-label="Dismiss message"><?= icon('close', 16) ?></button>
         </div>
     <?php endforeach;
@@ -24,7 +24,7 @@ function render_sidebar_brand(string $href, string $name, string $subtitle, stri
             <?php if ($logoUrl !== ''): ?><img src="<?= e($logoUrl) ?>" alt=""><?php else: ?><?= icon('wrench', 22) ?><?php endif; ?>
         </span>
         <span class="brand-text">
-            <span class="brand-name"><?= e($name) ?></span>
+            <span class="brand-name"><?= data_text($name) ?></span>
             <span class="brand-sub"><?= e($subtitle) ?></span>
         </span>
     </a>
@@ -35,9 +35,9 @@ function render_sidebar_user(array $user, string $active = ''): void
 {
     ?>
     <div class="sidebar-user<?= $active === 'account' ? ' is-active' : '' ?>">
-        <span class="avatar"><?= e(initials((string) $user['name'])) ?></span>
+        <span class="avatar"><?= data_text(initials((string) $user['name'])) ?></span>
         <span class="sidebar-user-info">
-            <span class="sidebar-user-name" title="<?= e($user['name']) ?>"><?= e($user['name']) ?></span>
+            <span class="sidebar-user-name" title="<?= data_text($user['name']) ?>"><?= data_text($user['name']) ?></span>
             <span class="sidebar-user-role"><?= e(role_label((string) $user['role'])) ?></span>
         </span>
         <a class="sidebar-account-link" href="/account.php" title="Account settings" aria-label="Account settings"><?= icon('user', 17) ?></a>
@@ -92,16 +92,36 @@ function render_theme_bootstrap(): void
     <?php
 }
 
+function render_language_toggle(string $class = ''): void
+{
+    $current = current_language();
+    $next = $current === 'th' ? 'en' : 'th';
+    $label = $next === 'th' ? 'ไทย' : 'EN';
+    $title = $next === 'th' ? 'Switch to Thai' : 'Switch to English';
+    $href = language_switch_url($next);
+    ?>
+    <a class="lang-toggle <?= e($class) ?>" href="<?= e($href) ?>" title="<?= e($title) ?>" aria-label="<?= e($title) ?>">
+        <?= icon('globe', 16) ?><span lang="<?= e($next) ?>"><?= e($label) ?></span>
+    </a>
+    <?php
+}
+
 function render_theme_toggle(string $class = '', bool $withLabel = false): void
 {
     $isDark = current_theme() === 'dark';
     $label = $isDark ? 'Switch to light theme' : 'Switch to dark theme';
+    $lightTheme = translate_plain_text('Light theme');
+    $darkTheme = translate_plain_text('Dark theme');
+    $switchLight = translate_plain_text('Switch to light theme');
+    $switchDark = translate_plain_text('Switch to dark theme');
     ?>
     <button class="theme-toggle <?= e($class) ?>" type="button" data-theme-toggle
+            data-label-light="<?= e($lightTheme) ?>" data-label-dark="<?= e($darkTheme) ?>"
+            data-action-light="<?= e($switchLight) ?>" data-action-dark="<?= e($switchDark) ?>"
             aria-label="<?= e($label) ?>" aria-pressed="<?= $isDark ? 'true' : 'false' ?>" title="<?= e($label) ?>">
         <span class="theme-icon theme-icon-moon"><?= icon('moon', 18) ?></span>
         <span class="theme-icon theme-icon-sun"><?= icon('sun', 18) ?></span>
-        <?php if ($withLabel): ?><span class="theme-label" data-theme-label><?= $isDark ? 'Light theme' : 'Dark theme' ?></span><?php endif; ?>
+        <?php if ($withLabel): ?><span class="theme-label" data-theme-label><?= $isDark ? e($lightTheme) : e($darkTheme) ?></span><?php endif; ?>
     </button>
     <?php
 }
@@ -145,7 +165,7 @@ function render_header(string $title, string $active = '', array $options = []):
     $user = current_user();
     $garage = current_garage();
     $businessName = $garage ? setting('business_name', (string) $garage['name']) : PG_APP_NAME;
-    $pageTitle = $title !== '' ? $title . ' · ' . $businessName : $businessName;
+    $pageTitle = $title !== '' ? e($title) . ' · ' . data_text($businessName) : data_text($businessName);
     $searchQuery = (string) ($options['search'] ?? '');
 
     $navItems = workshop_nav_items($user);
@@ -154,7 +174,7 @@ function render_header(string $title, string $active = '', array $options = []):
     header('Content-Type: text/html; charset=UTF-8');
     ?>
 <!doctype html>
-<html lang="en"<?= current_theme() ? ' data-theme="' . e(current_theme()) . '"' : '' ?>>
+<html lang="<?= e(current_language()) ?>"<?= current_theme() ? ' data-theme="' . e(current_theme()) . '"' : '' ?>>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -162,7 +182,7 @@ function render_header(string $title, string $active = '', array $options = []):
     <meta name="pg-base-path" content="<?= e(PG_BASE_PATH) ?>">
     <meta name="pg-version" content="<?= e(app_version()) ?>">
     <?php render_theme_bootstrap(); ?>
-    <title><?= e($pageTitle) ?></title>
+    <title><?= $pageTitle ?></title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/assets/app.css?v=<?= e(app_version()) ?>">
 </head>
@@ -207,6 +227,7 @@ function render_header(string $title, string $active = '', array $options = []):
                 <button type="submit" class="global-search-submit">Search</button>
             </form>
             <div class="topbar-actions">
+                <?php render_language_toggle('btn btn-secondary btn-sm'); ?>
                 <?php if (is_admin($user)): ?>
                     <a class="btn btn-secondary btn-sm" href="/admin/" aria-label="Open the administrator console">
                         <?= icon('shield', 16) ?><span>Admin console</span>
@@ -257,7 +278,7 @@ function render_admin_header(string $title, string $active = 'admin'): void
     header('Content-Type: text/html; charset=UTF-8');
     ?>
 <!doctype html>
-<html lang="en"<?= current_theme() ? ' data-theme="' . e(current_theme()) . '"' : '' ?>>
+<html lang="<?= e(current_language()) ?>"<?= current_theme() ? ' data-theme="' . e(current_theme()) . '"' : '' ?>>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -322,6 +343,7 @@ function render_admin_header(string $title, string $active = 'admin'): void
                 <strong><?= e($title) ?></strong>
             </div>
             <div class="topbar-actions">
+                <?php render_language_toggle('btn btn-secondary btn-sm'); ?>
                 <?php render_theme_toggle('icon-btn'); ?>
             </div>
         </header>
@@ -345,7 +367,7 @@ function render_auth_header(string $title, string $subtitle = '', bool $wide = f
     header('Content-Type: text/html; charset=UTF-8');
     ?>
 <!doctype html>
-<html lang="en"<?= current_theme() ? ' data-theme="' . e(current_theme()) . '"' : '' ?>>
+<html lang="<?= e(current_language()) ?>"<?= current_theme() ? ' data-theme="' . e(current_theme()) . '"' : '' ?>>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -368,7 +390,10 @@ function render_auth_header(string $title, string $subtitle = '', bool $wide = f
                     <span class="brand-sub">Multi-garage workshop platform</span>
                 </span>
             </a>
-            <?php render_theme_toggle('auth-theme-toggle'); ?>
+            <div class="auth-top-actions">
+                <?php render_language_toggle('auth-lang-toggle'); ?>
+                <?php render_theme_toggle('auth-theme-toggle'); ?>
+            </div>
         </div>
         <div class="auth-aside-copy">
             <span class="auth-kicker">Run every garage from one place</span>

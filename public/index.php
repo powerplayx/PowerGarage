@@ -87,9 +87,9 @@ render_header('Dashboard', 'dashboard');
 
 <section class="hero-panel">
     <div>
-        <span class="hero-kicker"><?= icon('calendar', 14) ?> <?= e(date('l, j F Y')) ?></span>
+        <span class="hero-kicker"><?= icon('calendar', 14) ?> <?= e(localize_date_string(date('l, j F Y'))) ?></span>
         <h1><?= e($greeting) ?>. Let’s keep the workshop moving.</h1>
-        <p><?= e($businessName) ?> has <?= $todayOrderCount ?> <?= $todayOrderCount === 1 ? 'job' : 'jobs' ?> on the board today and <?= $unpaidCount ?> <?= $unpaidCount === 1 ? 'invoice' : 'invoices' ?> still waiting for payment.</p>
+        <p><?= data_text($businessName) ?> has <?= $todayOrderCount ?> <?= $todayOrderCount === 1 ? 'job' : 'jobs' ?> on the board today and <?= $unpaidCount ?> <?= $unpaidCount === 1 ? 'invoice' : 'invoices' ?> still waiting for payment.</p>
     </div>
     <div class="hero-actions">
         <?php if ($canOperate): ?><a class="btn btn-primary" href="/order_form.php"><?= icon('plus', 17) ?> New repair order</a><?php endif; ?>
@@ -111,7 +111,7 @@ render_header('Dashboard', 'dashboard');
             <div class="card-header">
                 <div>
                     <h2>Today’s workshop board</h2>
-                    <p class="card-subtitle"><?= e(date('l, j F Y')) ?> · <?= count($todayOrders) ?> <?= count($todayOrders) === 1 ? 'record' : 'records' ?></p>
+                    <p class="card-subtitle"><?= e(localize_date_string(date('l, j F Y'))) ?> · <?= count($todayOrders) ?> <?= count($todayOrders) === 1 ? 'record' : 'records' ?></p>
                 </div>
                 <?php if ($canOperate): ?><a class="btn btn-sm" href="/order_form.php"><?= icon('plus', 15) ?> New job</a><?php endif; ?>
             </div>
@@ -147,12 +147,12 @@ render_header('Dashboard', 'dashboard');
                                         <div class="cell-sub"><?= $order['item_count'] ?> <?= (int) $order['item_count'] === 1 ? 'line item' : 'line items' ?></div>
                                     </td>
                                     <td>
-                                        <div class="cell-main"><a href="/customer_view.php?id=<?= (int) $order['customer_id'] ?>"><?= e($order['customer_name']) ?></a></div>
+                                        <div class="cell-main"><a href="/customer_view.php?id=<?= (int) $order['customer_id'] ?>"><?= data_text($order['customer_name']) ?></a></div>
                                         <div class="cell-sub"><?= e($order['customer_phone']) ?></div>
                                     </td>
                                     <td>
-                                        <div class="cell-main"><?= e(plate_text($order)) ?></div>
-                                        <div class="cell-sub"><?= e(vehicle_name($order)) ?></div>
+                                        <div class="cell-main"><?= data_text(plate_text($order)) ?></div>
+                                        <div class="cell-sub"><?= data_text(vehicle_name($order)) ?></div>
                                     </td>
                                     <td><?= status_badge($order['status']) ?></td>
                                     <td class="td-right cell-numeric">
@@ -186,10 +186,10 @@ render_header('Dashboard', 'dashboard');
                 <div class="bar-chart" role="img" aria-label="Repair orders per day for the last seven days">
                     <?php foreach ($weekDays as $day): ?>
                         <?php $height = $day['count'] > 0 ? max(6, round($day['count'] / $maxDayCount * 100)) : 0; ?>
-                        <a class="bar-col<?= $day['date'] === $today ? ' is-today' : '' ?>" href="/orders.php?from=<?= e($day['date']) ?>&to=<?= e($day['date']) ?>" title="<?= e(date('l, j F', strtotime($day['date']))) ?>: <?= $day['count'] ?> jobs, <?= e(money($day['billed'])) ?> billed">
+                        <a class="bar-col<?= $day['date'] === $today ? ' is-today' : '' ?>" href="/orders.php?from=<?= e($day['date']) ?>&to=<?= e($day['date']) ?>" title="<?= e(localize_date_string(date('l, j F', strtotime($day['date'])))) ?>: <?= $day['count'] ?> jobs, <?= e(money($day['billed'])) ?> billed">
                             <span class="bar-value"><?= $day['count'] ?></span>
                             <span class="bar-track"><span class="bar-fill" style="--bar: <?= $height ?>%"></span></span>
-                            <span class="bar-label"><?= e(date('D', strtotime($day['date']))) ?><br><?= e(date('j M', strtotime($day['date']))) ?></span>
+                            <span class="bar-label"><?= e(localize_date_string(date('D', strtotime($day['date'])))) ?><br><?= e(localize_date_string(date('j M', strtotime($day['date'])))) ?></span>
                         </a>
                     <?php endforeach; ?>
                 </div>
@@ -262,9 +262,9 @@ render_header('Dashboard', 'dashboard');
                     <div class="mini-list">
                         <?php foreach ($recentCustomers as $customer): ?>
                             <a class="mini-item" href="/customer_view.php?id=<?= (int) $customer['id'] ?>">
-                                <span class="avatar<?= ((int) $customer['id'] % 2) ? ' alt' : '' ?>"><?= e(initials($customer['name'])) ?></span>
+                                <span class="avatar<?= ((int) $customer['id'] % 2) ? ' alt' : '' ?>"><?= data_text(initials($customer['name'])) ?></span>
                                 <span class="mini-body">
-                                    <span class="mini-title"><?= e($customer['name']) ?></span>
+                                    <span class="mini-title"><?= data_text($customer['name']) ?></span>
                                     <span class="mini-sub"><?= e($customer['phone']) ?> · <?= (int) $customer['vehicle_count'] ?> <?= (int) $customer['vehicle_count'] === 1 ? 'vehicle' : 'vehicles' ?></span>
                                 </span>
                                 <span class="mini-side"><?= icon('chevron-right', 16) ?></span>

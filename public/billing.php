@@ -35,7 +35,7 @@ $manager = fetch_one("SELECT name, email FROM users WHERE garage_id = ? AND role
 render_header('Billing & expiry', 'billing');
 page_heading(
     'Billing & expiry',
-    'Subscription status, confirmed expiry date and bills attached by the platform administrator for ' . $garage['name'] . '.',
+    'Subscription status, confirmed expiry date and bills attached by the platform administrator for ' . data_marker($garage['name']) . '.',
     '<a class="btn btn-secondary" href="/account.php">' . icon('user', 16) . ' Account</a>'
 );
 ?>
@@ -126,10 +126,10 @@ page_heading(
         <div class="card card-body">
             <h3 style="margin-bottom: 12px;">Subscription details</h3>
             <dl class="definition">
-                <div><dt>Garage</dt><dd><?= e($garage['name']) ?></dd></div>
+                <div><dt>Garage</dt><dd><?= data_text($garage['name']) ?></dd></div>
                 <div style="margin-top: 10px;"><dt>Verified</dt><dd><?= $garage['verified_at'] ? e(format_datetime($garage['verified_at'])) : 'Pending' ?></dd></div>
                 <div style="margin-top: 10px;"><dt>Expires</dt><dd><?= $garage['expires_at'] ? e(format_date($garage['expires_at'], 'l, j F Y')) : 'Not set' ?></dd></div>
-                <div style="margin-top: 10px;"><dt>Manager</dt><dd><?= $manager ? e($manager['name']) . '<br><span class="small muted">' . e($manager['email']) . '</span>' : '—' ?></dd></div>
+                <div style="margin-top: 10px;"><dt>Manager</dt><dd><?= $manager ? data_text($manager['name']) . '<br><span class="small muted">' . e($manager['email']) . '</span>' : '—' ?></dd></div>
             </dl>
         </div>
         <div class="card card-body">

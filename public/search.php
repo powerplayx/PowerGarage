@@ -100,7 +100,7 @@ render_header('Search', 'search', ['search' => $q]);
                         <?php foreach ($customers as $customer): ?>
                             <tr>
                                 <td>
-                                    <div class="cell-main"><a href="/customer_view.php?id=<?= (int) $customer['id'] ?>"><?= e($customer['name']) ?></a></div>
+                                    <div class="cell-main"><a href="/customer_view.php?id=<?= (int) $customer['id'] ?>"><?= data_text($customer['name']) ?></a></div>
                                     <div class="cell-sub"><?= e($customer['address'] ?: 'No address on file') ?></div>
                                 </td>
                                 <td class="cell-numeric"><?= e($customer['phone']) ?></td>
@@ -135,13 +135,13 @@ render_header('Search', 'search', ['search' => $q]);
                         <tbody>
                         <?php foreach ($vehicles as $vehicle): ?>
                             <tr>
-                                <td><span class="plate-chip"><?= e(plate_text($vehicle)) ?></span></td>
+                                <td><span class="plate-chip"><?= data_text(plate_text($vehicle)) ?></span></td>
                                 <td>
                                     <div class="cell-main"><?= e(vehicle_name($vehicle) ?: 'Details not completed') ?></div>
                                     <div class="cell-sub"><?= e($vehicle['vin'] !== '' ? 'VIN ' . $vehicle['vin'] : 'No VIN on file') ?></div>
                                 </td>
                                 <td>
-                                    <div class="cell-main"><a href="/customer_view.php?id=<?= (int) $vehicle['customer_id'] ?>"><?= e($vehicle['customer_name']) ?></a></div>
+                                    <div class="cell-main"><a href="/customer_view.php?id=<?= (int) $vehicle['customer_id'] ?>"><?= data_text($vehicle['customer_name']) ?></a></div>
                                     <div class="cell-sub"><?= e($vehicle['customer_phone']) ?></div>
                                 </td>
                                 <td class="cell-numeric"><?= $vehicle['last_visit'] ? e(format_date($vehicle['last_visit'])) : '<span class="soft">No visits</span>' ?></td>
@@ -179,12 +179,12 @@ render_header('Search', 'search', ['search' => $q]);
                                 <td class="cell-numeric"><?= e(format_date($order['service_date'])) ?></td>
                                 <td><a class="mono" href="/order_view.php?id=<?= (int) $order['id'] ?>"><?= e($order['order_no']) ?></a></td>
                                 <td>
-                                    <div class="cell-main"><a href="/customer_view.php?id=<?= (int) $order['customer_id'] ?>"><?= e($order['customer_name']) ?></a></div>
+                                    <div class="cell-main"><a href="/customer_view.php?id=<?= (int) $order['customer_id'] ?>"><?= data_text($order['customer_name']) ?></a></div>
                                     <div class="cell-sub"><?= e($order['customer_phone']) ?></div>
                                 </td>
                                 <td>
-                                    <div class="cell-main"><?= e(plate_text($order)) ?></div>
-                                    <div class="cell-sub"><?= e(vehicle_name($order)) ?></div>
+                                    <div class="cell-main"><?= data_text(plate_text($order)) ?></div>
+                                    <div class="cell-sub"><?= data_text(vehicle_name($order)) ?></div>
                                 </td>
                                 <td><?= status_badge($order['status']) ?></td>
                                 <td class="td-right cell-numeric"><?= money($totals['total']) ?></td>

@@ -20,6 +20,7 @@ function icon(string $name, int $size = 18, string $class = ''): string
         'wrench' => '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.1-.6-.6-2.1 2.3-2.3Z"/>',
         'users' => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
         'car' => '<path d="M5 17h14"/><path d="M3 17V9l2-4h14l2 4v8"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M5 9h14"/>',
+        'globe' => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',
         'search' => '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
         'settings' => '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/>',
         'plus' => '<path d="M12 5v14M5 12h14"/>',
@@ -109,8 +110,9 @@ function redirect(string $path): never
 
 /**
  * Prefix root-relative HTML URLs with PG_BASE_PATH when the app is served from
- * a subdirectory. The whole HTML response is passed through this function by
- * bootstrap.php; mail bodies and downloaded binary files are never buffered.
+ * a subdirectory. bootstrap.php passes the whole HTML response through
+ * pg_finalize_html(), which applies translation for Thai and then this rewrite;
+ * mail bodies and downloaded binary files are never buffered.
  */
 function pg_rewrite_html_urls(string $html): string
 {
@@ -363,7 +365,7 @@ function format_date(?string $date, string $format = 'd M Y'): string
         return '—';
     }
     try {
-        return (new DateTimeImmutable($date))->format($format);
+        return localize_date_string((new DateTimeImmutable($date))->format($format));
     } catch (Throwable $e) {
         return $date;
     }
@@ -375,7 +377,7 @@ function format_datetime(?string $datetime, string $format = 'd M Y, H:i'): stri
         return '—';
     }
     try {
-        return (new DateTimeImmutable($datetime))->format($format);
+        return localize_date_string((new DateTimeImmutable($datetime))->format($format));
     } catch (Throwable $e) {
         return $datetime;
     }
@@ -387,7 +389,7 @@ function date_heading(string $date): string
     if ($ts === false) {
         return $date;
     }
-    return date('l', $ts) . ', ' . date('j F Y', $ts);
+    return localize_date_string(date('l', $ts) . ', ' . date('j F Y', $ts));
 }
 
 function date_relative_label(string $date): string
@@ -437,22 +439,29 @@ function item_type_label(string $type): string
 
 function payment_method_label(string $method): string
 {
-    return [
-        'cash' => 'Cash',
-        'transfer' => 'Bank transfer',
-        'card' => 'Card',
-        'other' => 'Other',
-    ][$method] ?? ucfirst($method);
-}
-
-function payment_methods(): array
-{
-    return [
+    $english = [
         'cash' => 'Cash',
         'transfer' => 'Bank transfer',
         'card' => 'Card',
         'other' => 'Other',
     ];
+    $thai = [
+        'cash' => 'เงินสด',
+        'transfer' => 'โอนผ่านธนาคาร',
+        'card' => 'บัตร',
+        'other' => 'อื่นๆ',
+    ];
+    $labels = current_language() === 'th' ? $thai : $english;
+    return $labels[$method] ?? ucfirst($method);
+}
+
+function payment_methods(): array
+{
+    $methods = [];
+    foreach (['cash', 'transfer', 'card', 'other'] as $method) {
+        $methods[$method] = payment_method_label($method);
+    }
+    return $methods;
 }
 
 function order_statuses(): array

@@ -4,6 +4,14 @@
     const form = document.getElementById('order-form');
     if (!form) return;
 
+    let labels = {};
+    try {
+        labels = JSON.parse(form.dataset.i18n || '{}');
+    } catch (error) {
+        labels = {};
+    }
+    const text = (key, fallback) => labels[key] || fallback;
+
     const currency = form.dataset.currency || '฿';
     const customerSelect = document.getElementById('customer_id');
     const vehicleSelect = document.getElementById('vehicle_id');
@@ -46,11 +54,11 @@
         const placeholder = document.createElement('option');
         placeholder.value = '';
         if (!customerId) {
-            placeholder.textContent = 'Select a customer first…';
+            placeholder.textContent = text('Select a customer first…', 'Select a customer first…');
         } else if (!matches.length) {
-            placeholder.textContent = 'No vehicles for this customer';
+            placeholder.textContent = text('No vehicles for this customer', 'No vehicles for this customer');
         } else {
-            placeholder.textContent = 'Select a vehicle…';
+            placeholder.textContent = text('Select a vehicle…', 'Select a vehicle…');
         }
         vehicleSelect.appendChild(placeholder);
 
@@ -72,19 +80,19 @@
         if (vehicleHint) {
             vehicleHint.textContent = '';
             if (!customerId) {
-                vehicleHint.textContent = 'Choose a customer to see their vehicles.';
+                vehicleHint.textContent = text('Choose a customer to see their vehicles.', 'Choose a customer to see their vehicles.');
             } else if (!matches.length) {
-                vehicleHint.appendChild(document.createTextNode('This customer has no vehicles yet. '));
+                vehicleHint.appendChild(document.createTextNode(text('This customer has no vehicles yet. ', 'This customer has no vehicles yet. ')));
                 const link = document.createElement('a');
                 const basePath = document.querySelector('meta[name="pg-base-path"]')?.content || '';
                 link.href = basePath + '/vehicle_form.php?customer_id=' + encodeURIComponent(customerId);
                 link.target = '_blank';
                 link.rel = 'noopener';
-                link.textContent = 'Add a vehicle';
+                link.textContent = text('Add a vehicle', 'Add a vehicle');
                 vehicleHint.appendChild(link);
-                vehicleHint.appendChild(document.createTextNode(' (opens in a new tab), then reload this page.'));
+                vehicleHint.appendChild(document.createTextNode(text(' (opens in a new tab), then reload this page.', ' (opens in a new tab), then reload this page.')));
             } else {
-                vehicleHint.textContent = matches.length + ' ' + (matches.length === 1 ? 'vehicle' : 'vehicles') + ' for this customer.';
+                vehicleHint.textContent = matches.length + ' ' + text(matches.length === 1 ? 'vehicle' : 'vehicles', matches.length === 1 ? 'vehicle' : 'vehicles') + text(' for this customer.', ' for this customer.');
             }
         }
     };

@@ -88,7 +88,7 @@ page_heading(
                     <details class="email-record">
                         <summary>
                             <span class="email-record-main">
-                                <span class="email-subject"><?= e($emailRow['subject']) ?></span>
+                                <span class="email-subject" translate="no"><?= e($emailRow['subject']) ?></span>
                                 <span class="email-meta">
                                     <?= icon('user', 13) ?> <?= e($emailRow['recipient']) ?>
                                     <span class="email-sep">·</span>

@@ -164,8 +164,8 @@ render_header('Repair order ' . $order['order_no'], 'orders');
         </div>
         <div class="detail-meta">
             <span><?= icon('calendar', 14) ?><?= e(format_date($order['service_date'], 'l, j F Y')) ?></span>
-            <span><?= icon('user', 14) ?><a href="/customer_view.php?id=<?= (int) $order['customer_id'] ?>"><?= e($order['customer_name']) ?></a></span>
-            <span><?= icon('car', 14) ?><a href="/vehicle_view.php?id=<?= (int) $order['vehicle_id'] ?>"><?= e(plate_text($order)) ?></a></span>
+            <span><?= icon('user', 14) ?><a href="/customer_view.php?id=<?= (int) $order['customer_id'] ?>"><?= data_text($order['customer_name']) ?></a></span>
+            <span><?= icon('car', 14) ?><a href="/vehicle_view.php?id=<?= (int) $order['vehicle_id'] ?>"><?= data_text(plate_text($order)) ?></a></span>
             <span><?= icon('wrench', 14) ?><?= $order['mechanic'] !== '' ? e($order['mechanic']) : 'Unassigned mechanic' ?></span>
         </div>
     </div>
@@ -190,7 +190,7 @@ render_header('Repair order ' . $order['order_no'], 'orders');
                     <a class="btn btn-sm btn-ghost" href="/customer_view.php?id=<?= (int) $order['customer_id'] ?>">Profile <?= icon('arrow-right', 14) ?></a>
                 </div>
                 <div class="card-body">
-                    <div class="info-line"><?= icon('user', 16) ?><strong><?= e($order['customer_name']) ?></strong></div>
+                    <div class="info-line"><?= icon('user', 16) ?><strong><?= data_text($order['customer_name']) ?></strong></div>
                     <div class="info-line"><?= icon('phone', 16) ?><a href="tel:<?= e(preg_replace('/[^0-9+]/', '', (string) $order['customer_phone'])) ?>"><?= e($order['customer_phone']) ?></a></div>
                     <?php if ($order['customer_email'] !== ''): ?><div class="info-line"><?= icon('mail', 16) ?><span><?= e($order['customer_email']) ?></span></div><?php endif; ?>
                     <?php if ($order['customer_address']): ?><div class="info-line"><?= icon('map-pin', 16) ?><span><?= nl2br(e($order['customer_address'])) ?></span></div><?php endif; ?>
@@ -202,8 +202,8 @@ render_header('Repair order ' . $order['order_no'], 'orders');
                     <a class="btn btn-sm btn-ghost" href="/vehicle_view.php?id=<?= (int) $order['vehicle_id'] ?>">History <?= icon('arrow-right', 14) ?></a>
                 </div>
                 <div class="card-body">
-                    <div class="info-line"><?= icon('car', 16) ?><strong><?= e(plate_text($order)) ?></strong></div>
-                    <?php if (vehicle_name($order) !== ''): ?><div class="info-line"><?= icon('wrench', 16) ?><span><?= e(vehicle_name($order)) ?></span></div><?php endif; ?>
+                    <div class="info-line"><?= icon('car', 16) ?><strong><?= data_text(plate_text($order)) ?></strong></div>
+                    <?php if (vehicle_name($order) !== ''): ?><div class="info-line"><?= icon('wrench', 16) ?><span><?= data_text(vehicle_name($order)) ?></span></div><?php endif; ?>
                     <?php if (!empty($order['vin'])): ?><div class="info-line"><?= icon('file', 16) ?><span class="mono"><?= e($order['vin']) ?></span></div><?php endif; ?>
                     <div class="info-line"><?= icon('gauge', 16) ?><span><?= $order['mileage_in'] !== null ? number_format((int) $order['mileage_in']) . ' km on arrival' : 'Mileage in not recorded' ?></span></div>
                 </div>
@@ -216,16 +216,16 @@ render_header('Repair order ' . $order['order_no'], 'orders');
                 <div class="job-notes">
                     <div class="job-note">
                         <h4>Customer complaint / requested work</h4>
-                        <p><?= $order['complaint'] ? nl2br(e($order['complaint'])) : '<span class="soft">No complaint recorded.</span>' ?></p>
+                        <p translate="no"><?= $order['complaint'] ? nl2br(e($order['complaint'])) : '<span class="soft">No complaint recorded.</span>' ?></p>
                     </div>
                     <div class="job-note">
                         <h4>Diagnosis / work performed</h4>
-                        <p><?= $order['diagnosis'] ? nl2br(e($order['diagnosis'])) : '<span class="soft">No diagnosis recorded yet.</span>' ?></p>
+                        <p translate="no"><?= $order['diagnosis'] ? nl2br(e($order['diagnosis'])) : '<span class="soft">No diagnosis recorded yet.</span>' ?></p>
                     </div>
                     <?php if ($order['notes']): ?>
                         <div class="job-note">
                             <h4>Internal notes</h4>
-                            <p><?= nl2br(e($order['notes'])) ?></p>
+                            <p translate="no"><?= nl2br(e($order['notes'])) ?></p>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -295,7 +295,7 @@ render_header('Repair order ' . $order['order_no'], 'orders');
                                 <?php $lineTotal = (float) $item['quantity'] * (float) $item['unit_price']; ?>
                                 <tr>
                                     <td><span class="badge badge-type <?= e($item['item_type']) ?>"><?= e(item_type_label($item['item_type'])) ?></span></td>
-                                    <td class="cell-main"><?= e($item['description']) ?></td>
+                                    <td class="cell-main" translate="no"><?= e($item['description']) ?></td>
                                     <td class="td-right cell-numeric"><?= e(format_qty((float) $item['quantity'])) ?></td>
                                     <td class="td-right cell-numeric"><?= money((float) $item['unit_price']) ?></td>
                                     <td class="td-right cell-numeric cell-main"><?= money($lineTotal) ?></td>
@@ -391,8 +391,8 @@ render_header('Repair order ' . $order['order_no'], 'orders');
                         <div class="payment-history-row">
                             <div class="payment-info">
                                 <div><span class="payment-amount"><?= money((float) $payment['amount']) ?></span> · <?= e(payment_method_label($payment['method'])) ?></div>
-                                <div class="payment-meta"><?= e(format_date($payment['paid_at'])) ?><?= $payment['reference'] !== '' ? ' · Ref ' . e($payment['reference']) : '' ?></div>
-                                <?php if ($payment['note'] !== ''): ?><div class="payment-meta"><?= e($payment['note']) ?></div><?php endif; ?>
+                                <div class="payment-meta"><?= e(format_date($payment['paid_at'])) ?><?= $payment['reference'] !== '' ? ' · Ref ' . '<span translate="no">' . e($payment['reference']) . '</span>' : '' ?></div>
+                                <?php if ($payment['note'] !== ''): ?><div class="payment-meta" translate="no"><?= e($payment['note']) ?></div><?php endif; ?>
                             </div>
                             <?php if ($canManagePayments): ?>
                             <form method="post" action="/order_view.php?id=<?= $id ?>" data-confirm="Remove this payment of <?= e(money((float) $payment['amount'])) ?>?">

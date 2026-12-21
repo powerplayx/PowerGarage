@@ -29,13 +29,19 @@ if (!headers_sent()) {
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/version.php';
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/i18n.php';
 require_once __DIR__ . '/logo.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/layout.php';
 
+if (!headers_sent()) {
+    header('Content-Language: ' . current_language());
+}
+
 // When the app lives below the domain root, rewrite root-relative HTML links
 // (href/src/action) to include the mount path. Downloads opt out above this.
-if (PHP_SAPI !== 'cli' && PG_BASE_PATH !== '' && !defined('PG_NO_HTML_REWRITE')) {
-    ob_start('pg_rewrite_html_urls');
+if (PHP_SAPI !== 'cli' && !defined('PG_NO_HTML_REWRITE')
+    && (PG_BASE_PATH !== '' || current_language() === 'th')) {
+    ob_start('pg_finalize_html');
 }

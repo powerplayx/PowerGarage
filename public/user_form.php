@@ -115,7 +115,7 @@ render_header($isEdit ? 'Edit team member' : 'Add team member', 'team');
 ?>
 <a class="back-link" href="/team.php"><?= icon('arrow-left', 15) ?> Back to team</a>
 <?php page_heading(
-    $isEdit ? 'Edit ' . $member['name'] : 'Add team member',
+    $isEdit ? 'Edit ' . data_marker($member['name']) : 'Add team member',
     $isEdit ? 'Update this team member’s details, role, status or password.' : 'Create a Technician or Labor account. The account can sign in immediately; no email verification is required for manager-created staff.'
 ); ?>
 
@@ -127,8 +127,8 @@ render_header($isEdit ? 'Edit team member' : 'Add team member', 'team');
             <div class="form-grid">
                 <div class="form-field">
                     <label for="name">Full name <span class="required">*</span></label>
-                    <input id="name" name="name" type="text" value="<?= e($values['name']) ?>" maxlength="150" required autocomplete="name"<?= isset($errors['name']) ? ' class="is-invalid"' : '' ?>>
-                    <?php if (isset($errors['name'])): ?><div class="field-error"><?= e($errors['name']) ?></div><?php endif; ?>
+                    <input id="name" name="name" type="text" value="<?= data_text($values['name']) ?>" maxlength="150" required autocomplete="name"<?= isset($errors['name']) ? ' class="is-invalid"' : '' ?>>
+                    <?php if (isset($errors['name'])): ?><div class="field-error"><?= data_text($errors['name']) ?></div><?php endif; ?>
                 </div>
                 <div class="form-field">
                     <label for="email">Email address <span class="required">*</span></label>

@@ -18,5 +18,5 @@ if (!$garage) {
 }
 
 $_SESSION['admin_garage_id'] = (int) $garage['id'];
-flash('success', 'Opened the ' . $garage['name'] . ' workspace.');
+flash('success', 'Opened the ' . data_marker($garage['name']) . ' workspace.');
 redirect('/');

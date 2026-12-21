@@ -241,18 +241,36 @@ function send_verification_email(array $user, array $garage, string $code): arra
     $url = app_base_url() . '/verify.php?email=' . rawurlencode((string) $user['email']);
     $garageName = (string) $garage['name'];
 
-    $body = "Hello " . $user['name'] . ",\n\n"
-        . "Thank you for registering " . $garageName . " with PowerGarage.\n\n"
-        . "Your email verification code is:\n\n"
+    if (current_language() === 'th') {
+        $greeting = 'สวัสดี ';
+        $thanks = 'ขอบคุณที่ลงทะเบียน ';
+        $withBrand = ' กับ PowerGarage.';
+        $codeIntro = 'รหัสยืนยันอีเมลของคุณคือ:';
+        $enterCode = 'กรอกรหัสที่นี่เพื่อยืนยันอีเมลของคุณ:';
+        $expiryNote = 'รหัสนี้จะหมดอายุใน 30 นาที หากคุณไม่ได้สร้างบัญชีนี้ คุณสามารถเพิกเฉยต่อข้อความนี้ได้';
+        $subject = 'ยืนยันอีเมลสำหรับ ' . $garageName;
+    } else {
+        $greeting = 'Hello ';
+        $thanks = 'Thank you for registering ';
+        $withBrand = ' with PowerGarage.';
+        $codeIntro = 'Your email verification code is:';
+        $enterCode = 'Enter the code here to confirm your email:';
+        $expiryNote = 'This code expires in 30 minutes. If you did not create this account, you can ignore this message.';
+        $subject = 'Verify your email for ' . $garageName;
+    }
+
+    $body = $greeting . $user['name'] . ",\n\n"
+        . $thanks . $garageName . $withBrand . "\n\n"
+        . $codeIntro . "\n\n"
         . "    " . $code . "\n\n"
-        . "Enter the code here to confirm your email:\n"
+        . $enterCode . "\n"
         . $url . "\n\n"
-        . "This code expires in 30 minutes. If you did not create this account, you can ignore this message.\n\n"
+        . $expiryNote . "\n\n"
         . "PowerGarage\n";
 
     return send_mail(
         [(string) $user['email']],
-        'Verify your email for ' . $garageName,
+        $subject,
         $body
     );
 }
@@ -267,25 +285,45 @@ function send_new_garage_admin_email(array $garage, array $manager): array
         return ['ok' => false, 'status' => 'failed', 'driver' => mail_driver(), 'error' => 'No administrator email address is available for notification.'];
     }
 
-    $expiry = $garage['expires_at'] ?: 'not set';
-    $created = $garage['created_at'] ? date('d M Y H:i', strtotime((string) $garage['created_at'])) : date('d M Y H:i');
+    $createdAt = $garage['created_at'] ? (string) $garage['created_at'] : date('Y-m-d H:i:s');
+    $created = format_datetime($createdAt, 'd M Y H:i');
     $url = app_base_url() . '/admin/garage.php?id=' . (int) $garage['id'];
+    $address = trim((string) ($garage['address'] ?? '')) !== '' ? str_replace("\n", ', ', (string) $garage['address']) : '';
+    $phone = $garage['phone'] !== '' ? $garage['phone'] : '';
 
-    $body = "Hello Administrator,\n\n"
-        . "A new garage has completed email verification on PowerGarage.\n\n"
-        . "Garage:       " . $garage['name'] . "\n"
-        . "Manager:      " . $manager['name'] . " <" . $manager['email'] . ">\n"
-        . "Phone:        " . ($garage['phone'] !== '' ? $garage['phone'] : 'not provided') . "\n"
-        . "Address:      " . (trim((string) ($garage['address'] ?? '')) !== '' ? str_replace("\n", ', ', (string) $garage['address']) : 'not provided') . "\n"
-        . "Registered:   " . $created . "\n"
-        . "Trial expiry: " . $expiry . "\n\n"
-        . "Review the garage and attach the subscription bill / expiry confirmation:\n"
-        . $url . "\n\n"
-        . "PowerGarage\n";
+    if (current_language() === 'th') {
+        $expiry = $garage['expires_at'] ? format_date((string) $garage['expires_at'], 'd M Y') : 'ยังไม่กำหนด';
+        $body = "สวัสดีผู้ดูแลระบบ,\n\n"
+            . "อู่ซ่อมรถใหม่ได้ยืนยันอีเมลบน PowerGarage แล้ว\n\n"
+            . "อู่ซ่อมรถ:       " . $garage['name'] . "\n"
+            . "ผู้จัดการ:      " . $manager['name'] . " <" . $manager['email'] . ">\n"
+            . "โทรศัพท์:        " . ($phone !== '' ? $phone : 'ไม่ได้ระบุ') . "\n"
+            . "ที่อยู่:      " . ($address !== '' ? $address : 'ไม่ได้ระบุ') . "\n"
+            . "ลงทะเบียน:   " . $created . "\n"
+            . "ทดลองใช้ถึง: " . $expiry . "\n\n"
+            . "ตรวจสอบอู่ซ่อมรถและแนบบิลการสมัครใช้งาน / เอกสารยืนยันวันหมดอายุ:\n"
+            . $url . "\n\n"
+            . "PowerGarage\n";
+        $subject = 'อู่ซ่อมรถที่ยืนยันแล้วใหม่: ' . $garage['name'];
+    } else {
+        $expiry = $garage['expires_at'] ? format_date((string) $garage['expires_at'], 'd M Y') : 'not set';
+        $body = "Hello Administrator,\n\n"
+            . "A new garage has completed email verification on PowerGarage.\n\n"
+            . "Garage:       " . $garage['name'] . "\n"
+            . "Manager:      " . $manager['name'] . " <" . $manager['email'] . ">\n"
+            . "Phone:        " . ($phone !== '' ? $phone : 'not provided') . "\n"
+            . "Address:      " . ($address !== '' ? $address : 'not provided') . "\n"
+            . "Registered:   " . $created . "\n"
+            . "Trial expiry: " . $expiry . "\n\n"
+            . "Review the garage and attach the subscription bill / expiry confirmation:\n"
+            . $url . "\n\n"
+            . "PowerGarage\n";
+        $subject = 'New verified garage: ' . $garage['name'];
+    }
 
     return send_mail(
         $recipients,
-        'New verified garage: ' . $garage['name'],
+        $subject,
         $body
     );
 }

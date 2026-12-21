@@ -98,8 +98,8 @@ page_heading(
                     <div class="form-grid">
                         <div class="form-field">
                             <label for="name">Name <span class="required">*</span></label>
-                            <input id="name" name="name" type="text" value="<?= e($user['name']) ?>" maxlength="150" required autocomplete="name"<?= isset($profileErrors['name']) ? ' class="is-invalid"' : '' ?>>
-                            <?php if (isset($profileErrors['name'])): ?><div class="field-error"><?= e($profileErrors['name']) ?></div><?php endif; ?>
+                            <input id="name" name="name" type="text" value="<?= data_text($user['name']) ?>" maxlength="150" required autocomplete="name"<?= isset($profileErrors['name']) ? ' class="is-invalid"' : '' ?>>
+                            <?php if (isset($profileErrors['name'])): ?><div class="field-error"><?= data_text($profileErrors['name']) ?></div><?php endif; ?>
                         </div>
                         <div class="form-field">
                             <label for="email">Email address</label>
@@ -162,7 +162,7 @@ page_heading(
                 <div><dt>Role</dt><dd><?= role_badge((string) $user['role']) ?></dd></div>
                 <div style="margin-top: 10px;"><dt>Email</dt><dd class="mono" style="font-size: 12px;"><?= e($user['email']) ?></dd></div>
                 <?php if ($garage): ?>
-                    <div style="margin-top: 10px;"><dt>Garage</dt><dd><a href="/billing.php"><?= e($garage['name']) ?></a></dd></div>
+                    <div style="margin-top: 10px;"><dt>Garage</dt><dd><a href="/billing.php"><?= data_text($garage['name']) ?></a></dd></div>
                     <div style="margin-top: 10px;"><dt>Subscription</dt><dd><?= garage_status_badge($garage) ?> <?= e($garage['expires_at'] ? 'until ' . format_date($garage['expires_at']) : '') ?></dd></div>
                 <?php endif; ?>
             </dl>
@@ -178,11 +178,20 @@ page_heading(
             <?php render_theme_toggle('btn btn-secondary btn-sm theme-toggle-labeled', true); ?>
         </div>
         <div class="card card-body">
+            <h3 style="margin-bottom: 8px;">Language</h3>
+            <p class="form-hint" style="margin-bottom: 12px;">Choose the interface language. The choice is saved in this browser.</p>
+            <div class="lang-choices" role="group" aria-label="Language">
+                <?php foreach (supported_languages() as $languageCode => $languageName): ?>
+                    <a class="btn btn-sm<?= current_language() === $languageCode ? ' btn-primary' : ' btn-secondary' ?>" href="<?= e(language_switch_url($languageCode)) ?>" lang="<?= e($languageCode) ?>"><?= e($languageName) ?></a>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <div class="card card-body">
             <h3 style="margin-bottom: 10px;">Signed in as</h3>
             <div class="mini-item" style="padding: 0; border: 0;">
-                <span class="avatar"><?= e(initials((string) $user['name'])) ?></span>
+                <span class="avatar"><?= data_text(initials((string) $user['name'])) ?></span>
                 <span class="mini-body">
-                    <span class="mini-title"><?= e($user['name']) ?></span>
+                    <span class="mini-title"><?= data_text($user['name']) ?></span>
                     <span class="mini-sub"><?= e(role_label((string) $user['role'])) ?></span>
                 </span>
             </div>

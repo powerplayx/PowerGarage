@@ -22,7 +22,7 @@ $laborCount = count(array_filter($team, static fn (array $member): bool => $memb
 render_header('Team', 'team');
 page_heading(
     'Team',
-    'Create and manage Technician and Labor accounts for ' . $garage['name'] . '.',
+    'Create and manage Technician and Labor accounts for ' . data_marker($garage['name']) . '.',
     '<a class="btn btn-primary" href="/user_form.php">' . icon('user-plus', 17) . ' Add team member</a>'
 );
 ?>
@@ -81,7 +81,7 @@ page_heading(
                         <?php foreach ($team as $member): ?>
                             <tr>
                                 <td>
-                                    <div class="cell-main"><a href="/user_form.php?id=<?= (int) $member['id'] ?>"><?= e($member['name']) ?></a></div>
+                                    <div class="cell-main"><a href="/user_form.php?id=<?= (int) $member['id'] ?>"><?= data_text($member['name']) ?></a></div>
                                     <div class="cell-sub"><?= e($member['email']) ?></div>
                                 </td>
                                 <td><?= role_badge((string) $member['role']) ?></td>
@@ -95,7 +95,7 @@ page_heading(
                                 <td class="cell-numeric"><?= e(format_date($member['created_at'])) ?></td>
                                 <td class="td-right">
                                     <div class="cell-actions">
-                                        <a class="icon-btn" href="/user_form.php?id=<?= (int) $member['id'] ?>" aria-label="Edit <?= e($member['name']) ?>" title="Edit team member"><?= icon('pencil', 16) ?></a>
+                                        <a class="icon-btn" href="/user_form.php?id=<?= (int) $member['id'] ?>" aria-label="Edit <?= data_text($member['name']) ?>" title="Edit team member"><?= icon('pencil', 16) ?></a>
                                     </div>
                                 </td>
                             </tr>

@@ -388,7 +388,7 @@ render_header($isEdit ? 'Edit repair order' : 'New repair order', 'orders');
 ?>
 <a class="back-link" href="<?= e($isEdit ? '/order_view.php?id=' . $id : '/orders.php') ?>"><?= icon('arrow-left', 15) ?> Back to <?= $isEdit ? 'repair order' : 'repair orders' ?></a>
 <?php page_heading(
-    $isEdit ? 'Edit repair order ' . $order['order_no'] : 'New repair order',
+    $isEdit ? 'Edit repair order ' . data_marker($order['order_no']) : 'New repair order',
     $isEdit ? 'Update the job details, parts, labour and charges.' : 'Record the customer, vehicle, mechanic and all parts and labour for this job. The bill can be printed in A4 or B4.'
 ); ?>
 
@@ -410,7 +410,19 @@ render_header($isEdit ? 'Edit repair order' : 'New repair order', 'orders');
     </div>
 <?php else: ?>
     <form id="order-form" class="order-form-grid" method="post" action="/order_form.php<?= $isEdit ? '?id=' . $id : '' ?>"
-          data-currency="<?= e(currency_symbol()) ?>">
+          data-currency="<?= e(currency_symbol()) ?>"
+          data-i18n="<?= e(js_translation_data([
+              'Select a customer first…',
+              'No vehicles for this customer',
+              'Select a vehicle…',
+              'Choose a customer to see their vehicles.',
+              'This customer has no vehicles yet. ',
+              'Add a vehicle',
+              ' (opens in a new tab), then reload this page.',
+              'vehicle',
+              'vehicles',
+              ' for this customer.',
+          ])) ?>">
         <?= csrf_field() ?>
         <div class="order-main">
             <div class="card form-card">
@@ -423,7 +435,7 @@ render_header($isEdit ? 'Edit repair order' : 'New repair order', 'orders');
                                 <option value="">Select a customer…</option>
                                 <?php foreach ($customers as $customer): ?>
                                     <option value="<?= (int) $customer['id'] ?>"<?= (int) $values['customer_id'] === (int) $customer['id'] ? ' selected' : '' ?>>
-                                        <?= e($customer['name']) ?> — <?= e($customer['phone']) ?>
+                                        <?= data_text($customer['name']) ?> — <?= e($customer['phone']) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>

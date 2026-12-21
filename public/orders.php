@@ -144,7 +144,7 @@ page_heading(
                 <div class="day-head">
                     <div class="day-date-block">
                         <span class="day-num"><?= e(date('d', $ts)) ?></span>
-                        <span class="day-month"><?= e(date('M', $ts)) ?></span>
+                        <span class="day-month"><?= e(localize_date_string(date('M', $ts))) ?></span>
                     </div>
                     <div class="day-info">
                         <div class="day-title">
@@ -185,13 +185,13 @@ page_heading(
                                             <a class="mono" href="/order_view.php?id=<?= (int) $order['id'] ?>"><?= e($order['order_no']) ?></a>
                                         </div>
                                         <div class="cell-sub">
-                                            <a href="/customer_view.php?id=<?= (int) $order['customer_id'] ?>"><?= e($order['customer_name']) ?></a>
+                                            <a href="/customer_view.php?id=<?= (int) $order['customer_id'] ?>"><?= data_text($order['customer_name']) ?></a>
                                             · <?= e($order['customer_phone']) ?>
                                         </div>
                                     </td>
                                     <td>
-                                        <div class="cell-main"><?= e(plate_text($order)) ?></div>
-                                        <div class="cell-sub"><?= e(vehicle_name($order)) ?></div>
+                                        <div class="cell-main"><?= data_text(plate_text($order)) ?></div>
+                                        <div class="cell-sub"><?= data_text(vehicle_name($order)) ?></div>
                                     </td>
                                     <td><?= $order['mechanic'] !== '' ? e($order['mechanic']) : '<span class="soft">Unassigned</span>' ?></td>
                                     <td><?= status_badge($order['status']) ?></td>

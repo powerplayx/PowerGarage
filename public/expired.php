@@ -26,7 +26,7 @@ render_auth_header('Workshop access paused', 'The subscription for ' . $garage['
 </div>
 
 <?php if ($manager): ?>
-    <p class="muted small" style="margin-bottom: 18px;">Please contact your garage manager, <strong><?= e($manager['name']) ?></strong>, at <a href="mailto:<?= e($manager['email']) ?>"><?= e($manager['email']) ?></a>.</p>
+    <p class="muted small" style="margin-bottom: 18px;">Please contact your garage manager, <strong><?= data_text($manager['name']) ?></strong>, at <a href="mailto:<?= e($manager['email']) ?>"><?= e($manager['email']) ?></a>.</p>
 <?php endif; ?>
 
 <div class="form-actions" style="margin-top: 0;">

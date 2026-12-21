@@ -49,12 +49,18 @@
     const syncThemeButtons = () => {
         const dark = currentTheme() === 'dark';
         themeButtons().forEach((button) => {
-            const action = dark ? 'Switch to light theme' : 'Switch to dark theme';
+            const action = dark
+                ? (button.dataset.actionLight || 'Switch to light theme')
+                : (button.dataset.actionDark || 'Switch to dark theme');
             button.setAttribute('aria-label', action);
             button.setAttribute('aria-pressed', dark ? 'true' : 'false');
             button.setAttribute('title', action);
             const label = button.querySelector('[data-theme-label]');
-            if (label) label.textContent = dark ? 'Light theme' : 'Dark theme';
+            if (label) {
+                label.textContent = dark
+                    ? (button.dataset.labelLight || 'Light theme')
+                    : (button.dataset.labelDark || 'Dark theme');
+            }
         });
     };
 

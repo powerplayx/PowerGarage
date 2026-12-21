@@ -64,7 +64,7 @@ page_heading('Customers', $subtitle, $actions);
                 <?php foreach ($customers as $customer): ?>
                     <tr>
                         <td>
-                            <div class="cell-main"><a href="/customer_view.php?id=<?= (int) $customer['id'] ?>"><?= e($customer['name']) ?></a></div>
+                            <div class="cell-main"><a href="/customer_view.php?id=<?= (int) $customer['id'] ?>"><?= data_text($customer['name']) ?></a></div>
                             <div class="cell-sub"><?= e($customer['address'] ?: 'No address on file') ?></div>
                         </td>
                         <td class="cell-numeric"><a href="tel:<?= e(preg_replace('/[^0-9+]/', '', (string) $customer['phone'])) ?>"><?= e($customer['phone']) ?></a></td>
@@ -74,8 +74,8 @@ page_heading('Customers', $subtitle, $actions);
                         <td class="cell-numeric"><?= $customer['last_visit'] ? e(format_date($customer['last_visit'])) : '<span class="soft">No visits yet</span>' ?></td>
                         <td>
                             <div class="cell-actions">
-                                <a class="icon-btn" href="/customer_view.php?id=<?= (int) $customer['id'] ?>" aria-label="View <?= e($customer['name']) ?>" title="Open customer"><?= icon('eye', 16) ?></a>
-                                <?php if ($canOperate): ?><a class="icon-btn" href="/customer_form.php?id=<?= (int) $customer['id'] ?>" aria-label="Edit <?= e($customer['name']) ?>" title="Edit customer"><?= icon('pencil', 16) ?></a><?php endif; ?>
+                                <a class="icon-btn" href="/customer_view.php?id=<?= (int) $customer['id'] ?>" aria-label="View <?= data_text($customer['name']) ?>" title="Open customer"><?= icon('eye', 16) ?></a>
+                                <?php if ($canOperate): ?><a class="icon-btn" href="/customer_form.php?id=<?= (int) $customer['id'] ?>" aria-label="Edit <?= data_text($customer['name']) ?>" title="Edit customer"><?= icon('pencil', 16) ?></a><?php endif; ?>
                             </div>
                         </td>
                     </tr>

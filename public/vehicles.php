@@ -63,7 +63,7 @@ page_heading('Vehicles', $subtitle, $actions);
                 <?php foreach ($vehicles as $vehicle): ?>
                     <tr>
                         <td>
-                            <div class="cell-main"><span class="plate-chip"><?= e(plate_text($vehicle)) ?></span></div>
+                            <div class="cell-main"><span class="plate-chip"><?= data_text(plate_text($vehicle)) ?></span></div>
                             <div class="cell-sub"><?= $vehicle['vin'] !== '' ? 'VIN ' . e($vehicle['vin']) : 'No VIN on file' ?></div>
                         </td>
                         <td>
@@ -74,7 +74,7 @@ page_heading('Vehicles', $subtitle, $actions);
                             </div>
                         </td>
                         <td>
-                            <div class="cell-main"><a href="/customer_view.php?id=<?= (int) $vehicle['customer_id'] ?>"><?= e($vehicle['customer_name']) ?></a></div>
+                            <div class="cell-main"><a href="/customer_view.php?id=<?= (int) $vehicle['customer_id'] ?>"><?= data_text($vehicle['customer_name']) ?></a></div>
                             <div class="cell-sub"><?= e($vehicle['customer_phone']) ?></div>
                         </td>
                         <td class="cell-numeric"><?= $vehicle['last_visit'] ? e(format_date($vehicle['last_visit'])) : '<span class="soft">No visits yet</span>' ?></td>

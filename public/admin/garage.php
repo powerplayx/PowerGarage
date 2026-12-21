@@ -63,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             throw $e;
         }
 
-        flash('success', 'Bill attached. The expiry date for ' . $garage['name'] . ' is now ' . format_date($expiresOn) . '.');
+        flash('success', 'Bill attached. The expiry date for ' . data_marker($garage['name']) . ' is now ' . format_date($expiresOn) . '.');
         redirect('/admin/garage.php?id=' . $garageId);
     }
 
@@ -101,14 +101,14 @@ $bills = $stmt->fetchAll();
 
 $status = garage_status($garage);
 
-render_admin_header($garage['name'], 'admin');
+render_admin_header(data_marker($garage['name']), 'admin');
 ?>
 <a class="back-link" href="/admin/"><?= icon('arrow-left', 15) ?> All garages</a>
 
 <div class="detail-top">
     <div>
         <div class="detail-title-row">
-            <h1><?= e($garage['name']) ?></h1>
+            <h1><?= data_text($garage['name']) ?></h1>
             <span class="badge <?= e($status['class']) ?>"><span class="badge-dot"></span><?= e($status['label']) ?></span>
             <span class="pill">Garage #<?= (int) $garage['id'] ?></span>
         </div>
@@ -253,9 +253,9 @@ render_admin_header($garage['name'], 'admin');
             <h3 style="margin-bottom: 12px;">Garage manager</h3>
             <?php if ($manager): ?>
                 <div class="mini-item" style="padding: 0; border: 0;">
-                    <span class="avatar"><?= e(initials($manager['name'])) ?></span>
+                    <span class="avatar"><?= data_text(initials($manager['name'])) ?></span>
                     <span class="mini-body">
-                        <span class="mini-title"><?= e($manager['name']) ?></span>
+                        <span class="mini-title"><?= data_text($manager['name']) ?></span>
                         <span class="mini-sub"><?= e($manager['email']) ?></span>
                     </span>
                 </div>
@@ -275,9 +275,9 @@ render_admin_header($garage['name'], 'admin');
                 <div class="mini-list">
                     <?php foreach ($staff as $member): ?>
                         <div class="mini-item" style="padding: 9px 0;">
-                            <span class="avatar<?= $member['role'] === 'labor' ? ' alt' : '' ?>"><?= e(initials($member['name'])) ?></span>
+                            <span class="avatar<?= $member['role'] === 'labor' ? ' alt' : '' ?>"><?= data_text(initials($member['name'])) ?></span>
                             <span class="mini-body">
-                                <span class="mini-title"><?= e($member['name']) ?></span>
+                                <span class="mini-title"><?= data_text($member['name']) ?></span>
                                 <span class="mini-sub"><?= e(role_label((string) $member['role'])) ?> · <?= e($member['email']) ?></span>
                             </span>
                             <?php if (!(int) $member['is_active']): ?><span class="mini-side"><span class="badge badge-neutral">Inactive</span></span><?php endif; ?>
