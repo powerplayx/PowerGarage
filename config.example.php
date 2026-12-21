@@ -64,6 +64,7 @@ define('PG_EXPIRY_WARNING_DAYS', 7);
 // Uploaded subscription bills are kept outside the public document root.
 define('PG_STORAGE_DIR', __DIR__ . '/storage');
 define('PG_BILL_MAX_BYTES', 5 * 1024 * 1024);
+define('PG_LOGO_MAX_BYTES', 2 * 1024 * 1024);
 
 // Email transport. "log" stores mail in the administrator email log; "smtp" delivers it.
 define('PG_MAIL_DRIVER', strtolower((string) (getenv('PG_MAIL_DRIVER') ?: 'log')));

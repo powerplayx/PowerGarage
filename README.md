@@ -9,7 +9,7 @@ A multi-garage PHP + MariaDB workshop management application for car garages. Ea
 - **Published directory:** `/home/deck/Documents/www/powerplayx.com/PowerGarage/`
 - **Published URL on this server:** <http://127.0.0.1/PowerGarage/>
 - **Public site URL:** <https://powerplayx.com/PowerGarage/>
-- **Version:** v0.53 (build 3)
+- **Version:** v0.54 (build 4)
 - **Currency:** Thai baht (฿) by default, configurable per garage
 
 ## Initial accounts
@@ -47,9 +47,10 @@ Garage workflow:
 - **Payments** — full or partial payments by cash, bank transfer, card or other method, with date, reference and note. Overpayment and future payment dates are rejected. Removing a payment brings the balance back.
 - **Billing** — subtotal, discount, VAT rate and total are calculated automatically. Each order stores its own VAT rate. Editing a paid order cannot lower the total below payments already received.
 - **A4 and B4 printing** — every repair order can be printed on A4 (210 × 297 mm) or B4 (257 × 364 mm), or saved as a PDF.
+- **Garage logo** — the manager (or an administrator in that workspace) uploads a JPG, PNG or WebP logo (up to 2 MB) in Settings; it appears in the sidebar and on customer bills and can be replaced or removed.
 - **Search** — search customer name, mobile phone, email, address, notes, car plate, province, make, model, VIN, order number, complaint, diagnosis and mechanic. Mobile numbers and plates match with or without spaces/dashes.
 - **Day grouping** — Repair orders are grouped by service date with daily counts, billed totals and outstanding balances.
-- **Settings** — garage name, address, phone, email, Tax ID, invoice prefix, default VAT rate, currency symbol, default paper and invoice footer, per garage.
+- **Settings** — garage logo, name, address, phone, email, Tax ID, invoice prefix, default VAT rate, currency symbol, default paper and invoice footer, per garage.
 - **Light and dark themes** — toggle from the top bar or Account → Appearance. The choice is saved in the browser; the system preference is followed until a choice is made. Printed bills always stay on white paper.
 - **Responsive interface** — usable on desktop, tablet and phone.
 
@@ -129,7 +130,7 @@ By default, the local environment uses the email log, so no mail server is requi
 3. Submit. The bill is stored as a private file, the garage's expiry date is updated, and both the bill and expiry appear in the garage's billing history.
 4. The garage manager can download their garage's bills from **Billing**.
 
-The local PHP limits are raised by `run.sh` (`upload_max_filesize=8M`, `post_max_size=12M`) and by the published `.user.ini` files, so the 5 MB application limit works. Attachments are validated by MIME type and saved under `storage/bills/<garage-id>/`; direct web access to `storage/` is denied.
+The local PHP limits are raised by `run.sh` (`upload_max_filesize=8M`, `post_max_size=12M`) and by the published `.user.ini` files, so the 5 MB application limit works. Attachments are validated by MIME type and saved under `storage/bills/<garage-id>/`; direct web access to `storage/` is denied. Garage logos are similarly validated and stored under `storage/logos/<garage-id>/`.
 
 ## Quick start
 
@@ -386,7 +387,7 @@ The built-in SMTP client supports STARTTLS (`tls`), implicit TLS (`ssl`), plain 
 ## Security notes
 
 - The built-in PHP server is bound to `127.0.0.1` and is intended for local preview. The published copy is served by Apache/PHP-FPM from the protected `/PowerGarage/` directory; keep HTTPS, access controls and rate limiting in place on the public host.
-- The published Apache rules deny direct access to `app/`, `database/`, `storage/`, `public/` and deployment files. Uploaded bills are stored privately and served only through the authorised download handler.
+- The published Apache rules deny direct access to `app/`, `database/`, `storage/`, `public/` and deployment files. Uploaded bills and garage logos are stored privately and served only through authorised handlers.
 - Sessions use the dedicated cookie name `powergarage_session`, a mount-path-scoped path, and the `Secure` flag when HTTPS is detected.
 - Default passwords are documented above. Change them after first sign-in.
 - Managers self-register with email verification. Technicians and Labor are created by a manager. A manager cannot create another manager or an administrator.
@@ -394,7 +395,7 @@ The built-in SMTP client supports STARTTLS (`tls`), implicit TLS (`ssl`), plain 
 - Passwords are stored with PHP's `password_hash`; the default accounts should be changed immediately.
 - All writes use prepared statements and CSRF tokens. Displayed values are escaped.
 - All records, settings, users and bills are scoped by garage ID; bill downloads verify ownership.
-- Uploaded bills are type-checked, size-limited, stored privately under `storage/bills/` and served only through an authorised download handler; direct access to `storage/` is denied.
+- Uploaded bills and garage logos are type-checked, size-limited, stored privately under `storage/` and served only through authorised handlers; direct access to `storage/` is denied. Garage logos must be JPG, PNG or WebP images up to 2 MB.
 - Verification codes are stored hashed, expire after 30 minutes and allow 5 attempts.
 - `.env`-style SMTP credentials should be supplied through environment variables, not committed to source control.
 - This application does not include self-service password reset or a second administrator-creation UI. Managers can reset staff passwords from **Team**; users can change their own password on **Account**.
@@ -409,6 +410,7 @@ PowerGarage/
 │   ├── helpers.php         Domain helpers, order totals, scoped searches
 │   ├── auth.php            Users, roles, guards, garage status
 │   ├── mailer.php          SMTP/log mailer, bill upload storage
+│   ├── logo.php            Garage logo storage, validation and URLs
 │   └── layout.php          Tenant, administrator and public auth layouts
 ├── public/
 │   ├── assets/             Theme-aware CSS, invoice CSS, JS, icons
@@ -422,6 +424,7 @@ PowerGarage/
 │   ├── order_form.php      Create/edit repair order with line items
 │   ├── order_view.php      Order detail, payments, status, work notes
 │   ├── invoice.php         A4/B4 printable bill
+│   ├── garage_logo.php     Authorised garage logo image handler
 │   ├── customers.php       Customer list and search
 │   ├── customer_form.php   Add/edit customer
 │   ├── customer_view.php   Customer profile, vehicles and history
@@ -452,7 +455,8 @@ PowerGarage/
 │   ├── import_nes_autoshop.php  Import the old NES Auto Shop bills
 │   └── sample_data.sql     Optional demonstration records for garage #1
 ├── storage/
-│   └── bills/              Private uploaded subscription bills
+│   ├── bills/              Private uploaded subscription bills
+│   └── logos/              Private uploaded garage logos
 ├── BUILD                   Current build number (version = 0.5 + build/100)
 ├── config.example.php      Safe configuration template (copy to local config.php)
 ├── run.sh                  Start the local PHP server
@@ -472,3 +476,4 @@ PowerGarage/
 - **Bill prints without colours** — enable Background graphics in the print dialog.
 - **Bill does not fit the paper** — select A4 or B4 for the matching bill button, use 100% scale and no extra margins.
 - **Uploading a bill fails** — use a PDF, JPG, PNG or WebP up to 5 MB. The storage folder must be writable by the web-server user; `run.sh` raises PHP's upload limits.
+- **Uploading a logo fails** — use a JPG, PNG or WebP image up to 2 MB and no larger than 5000 × 5000 pixels. The storage folder must be writable by the web-server user.

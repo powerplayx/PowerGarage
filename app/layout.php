@@ -16,11 +16,13 @@ function render_flashes(): void
     <?php endforeach;
 }
 
-function render_sidebar_brand(string $href, string $name, string $subtitle): void
+function render_sidebar_brand(string $href, string $name, string $subtitle, string $logoUrl = ''): void
 {
     ?>
     <a class="brand" href="<?= e($href) ?>">
-        <span class="brand-mark"><?= icon('wrench', 22) ?></span>
+        <span class="brand-mark<?= $logoUrl !== '' ? ' has-logo' : '' ?>">
+            <?php if ($logoUrl !== ''): ?><img src="<?= e($logoUrl) ?>" alt=""><?php else: ?><?= icon('wrench', 22) ?><?php endif; ?>
+        </span>
         <span class="brand-text">
             <span class="brand-name"><?= e($name) ?></span>
             <span class="brand-sub"><?= e($subtitle) ?></span>
@@ -147,6 +149,7 @@ function render_header(string $title, string $active = '', array $options = []):
     $searchQuery = (string) ($options['search'] ?? '');
 
     $navItems = workshop_nav_items($user);
+    $sidebarLogoUrl = $garage ? garage_logo_url((int) $garage['id']) : '';
 
     header('Content-Type: text/html; charset=UTF-8');
     ?>
@@ -167,7 +170,7 @@ function render_header(string $title, string $active = '', array $options = []):
 <a class="skip-link" href="#main-content">Skip to content</a>
 <div class="app-shell">
     <aside class="sidebar" id="sidebar" aria-label="Main navigation">
-        <?php render_sidebar_brand('/', $businessName, is_admin($user) ? 'Administrator workspace' : 'Garage management'); ?>
+        <?php render_sidebar_brand('/', $businessName, is_admin($user) ? 'Administrator workspace' : 'Garage management', $sidebarLogoUrl); ?>
 
         <nav class="nav">
             <p class="nav-label">Workshop</p>

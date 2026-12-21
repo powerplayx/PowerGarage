@@ -29,6 +29,7 @@ if (!headers_sent()) {
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/version.php';
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/logo.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/layout.php';

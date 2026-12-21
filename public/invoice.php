@@ -28,6 +28,7 @@ $paperMargin = $paper === 'B4' ? '14mm' : '12mm';
 $paperLabel = $paper === 'B4' ? 'B4 · 257 × 364 mm' : 'A4 · 210 × 297 mm';
 
 $businessName = setting('business_name', 'PowerGarage');
+$logoUrl = garage_logo_url(tenant_garage_id());
 $businessAddress = setting('business_address', '');
 $businessPhone = setting('business_phone', '');
 $businessEmail = setting('business_email', '');
@@ -96,7 +97,9 @@ header('Content-Type: text/html; charset=UTF-8');
         <header class="invoice-header">
             <div class="company-block">
                 <div class="company-brand">
-                    <span class="company-mark"><?= icon('wrench', 24) ?></span>
+                    <span class="company-mark<?= $logoUrl !== '' ? ' has-logo' : '' ?>">
+                        <?php if ($logoUrl !== ''): ?><img src="<?= e($logoUrl) ?>" alt=""><?php else: ?><?= icon('wrench', 24) ?><?php endif; ?>
+                    </span>
                     <div>
                         <div class="company-name"><?= e($businessName) ?></div>
                         <div class="company-tagline">Vehicle service &amp; repair</div>

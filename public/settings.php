@@ -32,9 +32,51 @@ foreach ($keys as $key) {
 }
 
 $errors = [];
+$action = $_SERVER['REQUEST_METHOD'] === 'POST' ? post_str('action', 'save') : '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
+
+    if ($action === 'upload_logo') {
+        $garageId = tenant_garage_id();
+        $logoUpload = store_garage_logo_upload($_FILES['logo'] ?? [], $garageId);
+        if (!$logoUpload['ok']) {
+            flash('error', $logoUpload['error']);
+            redirect('/settings.php');
+        }
+
+        $oldLogo = setting('business_logo', '', $garageId);
+        try {
+            $pdo = db();
+            $pdo->beginTransaction();
+            save_setting('business_logo', $logoUpload['file_path'], $garageId);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            delete_garage_logo_file($logoUpload['file_path']);
+            throw $e;
+        }
+        if ($oldLogo !== '') {
+            delete_garage_logo_file($oldLogo);
+        }
+        flash('success', 'Garage logo updated.');
+        redirect('/settings.php');
+    }
+
+    if ($action === 'remove_logo') {
+        $garageId = tenant_garage_id();
+        $oldLogo = setting('business_logo', '', $garageId);
+        if ($oldLogo === '') {
+            flash('info', 'No garage logo is currently set.');
+            redirect('/settings.php');
+        }
+        save_setting('business_logo', '', $garageId);
+        delete_garage_logo_file($oldLogo);
+        flash('success', 'Garage logo removed.');
+        redirect('/settings.php');
+    }
 
     foreach ($keys as $key) {
         $values[$key] = clean_text(post_str($key), $key === 'business_address' || $key === 'invoice_footer' ? 1500 : 150);
@@ -84,13 +126,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+$logoUrl = garage_logo_url(tenant_garage_id());
+
 render_header('Settings', 'settings');
 page_heading('Settings', 'Business details used on every customer bill, along with invoice numbering and VAT defaults.');
 ?>
 
+<div class="card card-body logo-settings-card">
+    <div class="logo-settings-layout">
+        <div class="logo-preview">
+            <?php if ($logoUrl !== ''): ?>
+                <img src="<?= e($logoUrl) ?>" alt="Current garage logo">
+            <?php else: ?>
+                <span class="logo-preview-empty"><?= icon('building', 28) ?><span>No logo uploaded</span></span>
+            <?php endif; ?>
+        </div>
+        <div class="logo-settings-main">
+            <h3>Garage logo</h3>
+            <p class="form-hint">Shown in the sidebar and at the top of customer bills. Use a square or landscape JPG, PNG or WebP image up to 2 MB and 5000 × 5000 pixels.</p>
+            <div class="logo-settings-actions">
+                <form class="logo-upload-form" method="post" action="/settings.php" enctype="multipart/form-data">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="upload_logo">
+                    <div class="form-field">
+                        <label for="logo_file">Logo file</label>
+                        <input id="logo_file" name="logo" type="file" accept="image/jpeg,image/png,image/webp" required>
+                    </div>
+                    <button class="btn btn-primary btn-sm" type="submit"><?= icon('upload', 15) ?> Upload logo</button>
+                </form>
+                <?php if ($logoUrl !== ''): ?>
+                    <form class="logo-remove-form" method="post" action="/settings.php" data-confirm="Remove this garage logo?">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="remove_logo">
+                        <button class="btn btn-danger btn-sm" type="submit"><?= icon('trash', 15) ?> Remove logo</button>
+                    </form>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="settings-grid">
     <form method="post" action="/settings.php">
         <?= csrf_field() ?>
+        <input type="hidden" name="action" value="save">
 
         <div class="card form-card">
             <div class="form-section">
