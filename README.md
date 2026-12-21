@@ -316,7 +316,7 @@ Examples:
 
 ## Configuration
 
-[`config.php`](config.php) holds the database and mail settings outside `public/` and is protected by the deployment rules. Environment variables override the file. `config.php` is intentionally ignored by Git; start from [`config.example.php`](config.example.php) in a fresh clone.
+`config.php` holds the database and mail settings outside `public/` and is protected by the deployment rules. Environment variables override the file. `config.php` is intentionally ignored by Git; start from [`config.example.php`](config.example.php) in a fresh clone.
 
 ### Database and server
 
@@ -417,7 +417,7 @@ PowerGarage/
 │   └── sample_data.sql     Optional demonstration records for garage #1
 ├── storage/
 │   └── bills/              Private uploaded subscription bills
-├── config.php              Local database, mail and trial configuration
+├── config.example.php      Safe configuration template (copy to local config.php)
 ├── run.sh                  Start the local PHP server
 ├── .gitignore
 └── README.md
