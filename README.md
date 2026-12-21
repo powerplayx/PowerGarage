@@ -9,7 +9,7 @@ A multi-garage PHP + MariaDB workshop management application for car garages. Ea
 - **Published directory:** `/home/deck/Documents/www/powerplayx.com/PowerGarage/`
 - **Published URL on this server:** <http://127.0.0.1/PowerGarage/>
 - **Public site URL:** <https://powerplayx.com/PowerGarage/>
-- **Version:** v0.59 (build 9)
+- **Version:** v0.60 (build 10)
 - **Currency:** Thai baht (฿) by default, configurable per garage
 
 ## Initial accounts
