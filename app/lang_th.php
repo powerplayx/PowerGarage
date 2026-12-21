@@ -430,6 +430,8 @@ return array (
   'New here?' => 'ยังไม่เคยใช้งาน?',
   'New job' => 'งานใหม่',
   'New order' => 'รายการซ่อมใหม่',
+  'New order for this customer' => 'รายการซ่อมใหม่สำหรับลูกค้านี้',
+  'New order for this vehicle' => 'รายการซ่อมใหม่สำหรับรถยนต์นี้',
   'New password' => 'รหัสผ่านใหม่',
   'New repair order' => 'เปิดรายการซ่อมใหม่',
   'New repair orders start with this rate. Set to 0 if not VAT registered.' => 'รายการซ่อมใหม่จะเริ่มต้นด้วยอัตรานี้ ตั้งเป็น 0 หากไม่ได้จดทะเบียน VAT',

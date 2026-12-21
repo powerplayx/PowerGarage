@@ -92,7 +92,6 @@ render_header('Dashboard', 'dashboard');
         <p><?= data_text($businessName) ?> has <?= $todayOrderCount ?> <?= $todayOrderCount === 1 ? 'job' : 'jobs' ?> on the board today and <?= $unpaidCount ?> <?= $unpaidCount === 1 ? 'invoice' : 'invoices' ?> still waiting for payment.</p>
     </div>
     <div class="hero-actions">
-        <?php if ($canOperate): ?><a class="btn btn-primary" href="/order_form.php"><?= icon('plus', 17) ?> New repair order</a><?php endif; ?>
         <a class="btn" href="/customers.php"><?= icon('users', 17) ?> Customers</a>
         <a class="btn" href="/orders.php"><?= icon('wrench', 17) ?> All records</a>
     </div>
@@ -121,9 +120,11 @@ render_header('Dashboard', 'dashboard');
                         <span class="empty-icon"><?= icon('calendar', 26) ?></span>
                         <h3>No repair orders for today</h3>
                         <p>Create a repair order when a customer drops off a vehicle. Every record is grouped by service date.</p>
-                        <div class="empty-actions">
-                            <?php if ($canOperate): ?><a class="btn btn-primary btn-sm" href="/order_form.php"><?= icon('plus', 15) ?> New repair order</a><?php else: ?><a class="btn btn-primary btn-sm" href="/orders.php"><?= icon('wrench', 15) ?> View all records</a><?php endif; ?>
-                        </div>
+                        <?php if (!$canOperate): ?>
+                            <div class="empty-actions">
+                                <a class="btn btn-primary btn-sm" href="/orders.php"><?= icon('wrench', 15) ?> View all records</a>
+                            </div>
+                        <?php endif; ?>
                     </div>
                 <?php else: ?>
                     <div class="table-wrap">

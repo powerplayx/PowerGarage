@@ -42,8 +42,7 @@ $recordWord = $recordCount === 1 ? 'record' : 'records';
 render_header('Repair orders', 'orders');
 page_heading(
     'Repair orders',
-    'Every repair order grouped by service day. Search by customer, mobile phone, car plate, order number or mechanic.',
-    $canOperate ? '<a class="btn btn-primary" href="/order_form.php">' . icon('plus', 17) . ' New repair order</a>' : ''
+    'Every repair order grouped by service day. Search by customer, mobile phone, car plate, order number or mechanic.'
 );
 ?>
 
@@ -113,10 +112,11 @@ page_heading(
             <span class="empty-icon"><?= icon('calendar', 28) ?></span>
             <h2><?= $hasFilters ? 'No repair orders match these filters' : 'No repair orders yet' ?></h2>
             <p><?= $hasFilters ? 'Try a different date range, status or search term. Only records grouped by their service date are shown.' : 'Create your first repair order. Records are grouped by the service date so you can see each day’s work and totals.' ?></p>
-            <div class="empty-actions">
-                <?php if ($hasFilters): ?><a class="btn btn-secondary" href="/orders.php"><?= icon('close', 16) ?> Reset filters</a><?php endif; ?>
-                <?php if ($canOperate): ?><a class="btn btn-primary" href="/order_form.php"><?= icon('plus', 17) ?> New repair order</a><?php endif; ?>
-            </div>
+            <?php if ($hasFilters): ?>
+                <div class="empty-actions">
+                    <a class="btn btn-secondary" href="/orders.php"><?= icon('close', 16) ?> Reset filters</a>
+                </div>
+            <?php endif; ?>
         </div>
     </div>
 <?php else: ?>

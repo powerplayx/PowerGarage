@@ -54,7 +54,7 @@ foreach ($orders as $order) {
 $canDelete = count($vehicles) === 0 && count($orders) === 0;
 $actions = '';
 if ($canOperate) {
-    $actions .= '<a class="btn btn-primary" href="/order_form.php?customer_id=' . $id . '">' . icon('plus', 17) . ' New repair order</a>'
+    $actions .= '<a class="btn btn-primary" href="/order_form.php?customer_id=' . $id . '">' . icon('plus', 17) . ' New order for this customer</a>'
         . '<a class="btn btn-secondary" href="/customer_form.php?id=' . $id . '">' . icon('pencil', 16) . ' Edit</a>';
 }
 if ($canDelete && $canDeleteRecords) {
@@ -142,13 +142,11 @@ render_header(data_marker($customer['name']), 'customers');
                         <span class="empty-icon"><?= icon('wrench', 26) ?></span>
                         <h3>No repair orders yet</h3>
                         <p><?= $vehicles ? 'Create a repair order to record maintenance, parts and labour for this customer.' : 'Add a vehicle first, then create the first repair order.' ?></p>
-                        <div class="empty-actions">
-                            <?php if ($vehicles): ?>
-                                <?php if ($canOperate): ?><a class="btn btn-primary btn-sm" href="/order_form.php?customer_id=<?= $id ?>"><?= icon('plus', 15) ?> New repair order</a><?php endif; ?>
-                            <?php else: ?>
+                        <?php if (!$vehicles): ?>
+                            <div class="empty-actions">
                                 <a class="btn btn-primary btn-sm" href="/vehicle_form.php?customer_id=<?= $id ?>"><?= icon('car', 15) ?> Add vehicle</a>
-                            <?php endif; ?>
-                        </div>
+                            </div>
+                        <?php endif; ?>
                     </div>
                 <?php else: ?>
                     <div class="table-wrap">

@@ -132,7 +132,7 @@ render_header($isEdit ? 'Edit customer' : 'New customer', 'customers');
             <a class="btn btn-secondary" href="<?= e($cancelUrl) ?>">Cancel</a>
             <span class="spacer"></span>
             <?php if ($isEdit): ?>
-                <a class="btn btn-ghost" href="/order_form.php?customer_id=<?= $id ?>"><?= icon('plus', 16) ?> New repair order</a>
+                <a class="btn btn-ghost" href="/order_form.php?customer_id=<?= $id ?>"><?= icon('plus', 16) ?> New order for this customer</a>
             <?php endif; ?>
         </div>
     </form>
