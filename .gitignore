@@ -1,6 +1,9 @@
 # Local configuration and database/mail credentials.
 /config.php
 
+# Local backups and runtime data are not source code.
+/storage/backups/
+
 # Uploaded subscription bills are runtime data, not source code.
 /storage/bills/*
 !/storage/bills/.gitkeep
