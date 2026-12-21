@@ -9,7 +9,7 @@ A multi-garage PHP + MariaDB workshop management application for car garages. Ea
 - **Published directory:** `/home/deck/Documents/www/powerplayx.com/PowerGarage/`
 - **Published URL on this server:** <http://127.0.0.1/PowerGarage/>
 - **Public site URL:** <https://powerplayx.com/PowerGarage/>
-- **Version:** v0.62 (build 12)
+- **Version:** v0.63 (build 13)
 - **Currency:** Thai baht (฿) by default, configurable per garage
 
 ## Initial accounts
@@ -51,6 +51,7 @@ Garage workflow:
 - **Garage logo** — the manager (or an administrator in that workspace) uploads a JPG, PNG or WebP logo (up to 2 MB) in Settings; it appears in the sidebar and on customer bills and can be replaced or removed.
 - **Search** — search customer name, mobile phone, email, address, notes, car plate, province, make, model, VIN, order number, complaint, diagnosis and mechanic. Mobile numbers and plates match with or without spaces/dashes.
 - **Day grouping** — Repair orders are grouped by service date with daily counts, billed totals and outstanding balances.
+- **Pagination** — repair-order, customer, vehicle, search-result and repair-history lists show 100 records per page, with the active filters preserved.
 - **Settings** — garage logo, name, address, phone, email, Tax ID, invoice prefix, default VAT rate, currency symbol, default paper and invoice footer, per garage.
 - **English / ไทย interface** — use the globe control in the top bar or Account → Language. The choice is saved in the browser. Menus, forms, messages, invoices and dates are translated; verification and new-garage notification emails follow the language active when they are sent. User-entered data, notes and item descriptions are left as entered.
 - **Light and dark themes** — toggle from the top bar or Account → Appearance. The choice is saved in the browser; the system preference is followed until a choice is made. Printed bills always stay on white paper.
@@ -132,7 +133,7 @@ By default, the local environment uses the email log, so no mail server is requi
 3. Submit. The bill is stored as a private file, the garage's expiry date is updated, and both the bill and expiry appear in the garage's billing history.
 4. The garage manager can download their garage's bills from **Billing**.
 
-The local PHP limits are raised by `run.sh` (`upload_max_filesize=8M`, `post_max_size=12M`, `memory_limit=512M`) and by the published `.user.ini` files, so uploads and the large imported repair-order pages work. Attachments are validated by MIME type and saved under `storage/bills/<garage-id>/`; direct web access to `storage/` is denied. Garage logos are similarly validated and stored under `storage/logos/<garage-id>/`.
+The local PHP limits are raised by `run.sh` (`upload_max_filesize=8M`, `post_max_size=12M`, `memory_limit=512M`) and by the published `.user.ini` files, so uploads and the large imported repair-order data can be processed. Attachments are validated by MIME type and saved under `storage/bills/<garage-id>/`; direct web access to `storage/` is denied. Garage logos are similarly validated and stored under `storage/logos/<garage-id>/`.
 
 ## Quick start
 
@@ -494,5 +495,5 @@ PowerGarage/
 - **Bill prints without colours** — enable Background graphics in the print dialog.
 - **Bill does not fit the paper** — select A4 or B4 for the matching bill button, use 100% scale and no extra margins.
 - **Uploading a bill fails** — use a PDF, JPG, PNG or WebP up to 5 MB. The storage folder must be writable by the web-server user; `run.sh` raises PHP's upload limits.
-- **Large order archive in Thai** — the unfiltered repair-order page can be tens of MB with the imported NES history. Use date/search filters, or ensure PHP has at least 512 MB (`run.sh` and the published `.user.ini` set this).
+- **Large order archive** — repair-order, customer, vehicle, search and repair-history lists show 100 records per page, so the imported NES history no longer renders all orders at once. PHP still has 512 MB (`run.sh` and the published `.user.ini`) for imports and aggregate dashboard queries.
 - **Uploading a logo fails** — use a JPG, PNG or WebP image up to 2 MB and no larger than 5000 × 5000 pixels. The storage folder must be writable by the web-server user.

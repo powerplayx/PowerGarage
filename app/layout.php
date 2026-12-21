@@ -493,6 +493,48 @@ function page_heading(string $title, string $subtitle = '', string $actionsHtml 
 }
 
 /**
+ * Render page navigation for a list.
+ */
+function render_pagination(array $pagination, string $path, array $query = [], string $pageKey = 'page'): void
+{
+    $totalPages = (int) ($pagination['total_pages'] ?? 1);
+    if ($totalPages <= 1) {
+        return;
+    }
+    $page = (int) $pagination['page'];
+    $pageUrl = static fn (int $target): string => e(pagination_url($path, $query, $pageKey, $target));
+    ?>
+    <nav class="pagination" aria-label="Pagination">
+        <div class="pagination-info">
+            <span class="pagination-range"><?= number_format((int) $pagination['from']) ?>–<?= number_format((int) $pagination['to']) ?> / <?= number_format((int) $pagination['total']) ?></span>
+            <span class="pagination-page"><span class="pagination-page-label">Page</span> <?= number_format($page) ?> / <?= number_format($totalPages) ?></span>
+        </div>
+        <div class="pagination-links">
+            <?php if ($page > 1): ?>
+                <a class="page-link" href="<?= $pageUrl($page - 1) ?>" rel="prev"><?= icon('arrow-left', 14) ?><span>Previous</span></a>
+            <?php else: ?>
+                <span class="page-link is-disabled"><?= icon('arrow-left', 14) ?><span>Previous</span></span>
+            <?php endif; ?>
+            <?php foreach (pagination_window($page, $totalPages) as $pageNumber): ?>
+                <?php if ($pageNumber === null): ?>
+                    <span class="page-ellipsis" aria-hidden="true">…</span>
+                <?php elseif ($pageNumber === $page): ?>
+                    <span class="page-link is-current" aria-current="page"><?= number_format($pageNumber) ?></span>
+                <?php else: ?>
+                    <a class="page-link" href="<?= $pageUrl($pageNumber) ?>" aria-label="Page <?= number_format($pageNumber) ?>"><?= number_format($pageNumber) ?></a>
+                <?php endif; ?>
+            <?php endforeach; ?>
+            <?php if ($page < $totalPages): ?>
+                <a class="page-link" href="<?= $pageUrl($page + 1) ?>" rel="next"><span>Next</span><?= icon('arrow-right', 14) ?></a>
+            <?php else: ?>
+                <span class="page-link is-disabled"><span>Next</span><?= icon('arrow-right', 14) ?></span>
+            <?php endif; ?>
+        </div>
+    </nav>
+    <?php
+}
+
+/**
  * Small KPI card. $valueHtml is trusted markup (e.g. money() output).
  */
 function stat_card(string $label, string $valueHtml, string $iconName, string $hint = '', string $tone = 'brand', string $href = ''): void

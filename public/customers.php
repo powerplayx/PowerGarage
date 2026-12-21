@@ -6,7 +6,10 @@ require_tenant_user();
 
 $canOperate = can_manage_operations();
 $q = query_str('q');
-$customers = fetch_customers($q);
+$customerCount = count_customers($q);
+$pagination = pagination_state($customerCount, PG_LIST_PAGE_SIZE, request_id('page'));
+$customers = fetch_customers($q, $pagination['per_page'], $pagination['offset']);
+$customerQuery = ['q' => $q];
 
 $actions = $canOperate ? '<a class="btn btn-primary" href="/customer_form.php">' . icon('plus', 17) . ' Add customer</a>' : '';
 $subtitle = $q !== ''
@@ -29,9 +32,11 @@ page_heading('Customers', $subtitle, $actions);
         <?php endif; ?>
     </div>
     <div class="filter-actions" style="margin-left:auto;">
-        <span class="muted small"><?= count($customers) ?> <?= count($customers) === 1 ? 'customer' : 'customers' ?></span>
+        <span class="muted small"><?= number_format($customerCount) ?> <?= $customerCount === 1 ? 'customer' : 'customers' ?></span>
     </div>
 </form>
+
+<?php render_pagination($pagination, '/customers.php', $customerQuery); ?>
 
 <div class="card">
     <?php if (!$customers): ?>
@@ -85,6 +90,8 @@ page_heading('Customers', $subtitle, $actions);
         </div>
     <?php endif; ?>
 </div>
+
+<?php render_pagination($pagination, '/customers.php', $customerQuery); ?>
 
 <?php
 render_footer();

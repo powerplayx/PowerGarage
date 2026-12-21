@@ -6,7 +6,10 @@ require_tenant_user();
 
 $canOperate = can_manage_operations();
 $q = query_str('q');
-$vehicles = fetch_vehicles($q);
+$vehicleCount = count_vehicles($q);
+$pagination = pagination_state($vehicleCount, PG_LIST_PAGE_SIZE, request_id('page'));
+$vehicles = fetch_vehicles($q, 0, $pagination['per_page'], $pagination['offset']);
+$vehicleQuery = ['q' => $q];
 
 $actions = $canOperate ? '<a class="btn btn-primary" href="/vehicle_form.php">' . icon('plus', 17) . ' Add vehicle</a>' : '';
 $subtitle = $q !== ''
@@ -29,9 +32,11 @@ page_heading('Vehicles', $subtitle, $actions);
         <?php endif; ?>
     </div>
     <div class="filter-actions" style="margin-left:auto;">
-        <span class="muted small"><?= count($vehicles) ?> <?= count($vehicles) === 1 ? 'vehicle' : 'vehicles' ?></span>
+        <span class="muted small"><?= number_format($vehicleCount) ?> <?= $vehicleCount === 1 ? 'vehicle' : 'vehicles' ?></span>
     </div>
 </form>
+
+<?php render_pagination($pagination, '/vehicles.php', $vehicleQuery); ?>
 
 <div class="card">
     <?php if (!$vehicles): ?>
@@ -92,6 +97,8 @@ page_heading('Vehicles', $subtitle, $actions);
         </div>
     <?php endif; ?>
 </div>
+
+<?php render_pagination($pagination, '/vehicles.php', $vehicleQuery); ?>
 
 <?php
 render_footer();

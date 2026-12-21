@@ -8,13 +8,48 @@ $q = query_str('q');
 $customers = [];
 $vehicles = [];
 $orders = [];
+$customerTotal = 0;
+$vehicleTotal = 0;
+$orderTotal = 0;
+$customerPagination = pagination_state(0, PG_LIST_PAGE_SIZE, 1);
+$vehiclePagination = pagination_state(0, PG_LIST_PAGE_SIZE, 1);
+$orderPagination = pagination_state(0, PG_LIST_PAGE_SIZE, 1);
 
 if ($q !== '') {
-    $customers = fetch_customers($q);
-    $vehicles = fetch_vehicles($q);
-    $orders = fetch_orders(['q' => $q]);
+    $customerTotal = count_customers($q);
+    $vehicleTotal = count_vehicles($q);
+    $orderTotal = count_orders(['q' => $q]);
+
+    $customerPagination = pagination_state($customerTotal, PG_LIST_PAGE_SIZE, request_id('customer_page'));
+    $vehiclePagination = pagination_state($vehicleTotal, PG_LIST_PAGE_SIZE, request_id('vehicle_page'));
+    $orderPagination = pagination_state($orderTotal, PG_LIST_PAGE_SIZE, request_id('order_page'));
+
+    if ($customerTotal > 0) {
+        $customers = fetch_customers($q, $customerPagination['per_page'], $customerPagination['offset']);
+    }
+    if ($vehicleTotal > 0) {
+        $vehicles = fetch_vehicles($q, 0, $vehiclePagination['per_page'], $vehiclePagination['offset']);
+    }
+    if ($orderTotal > 0) {
+        $orders = fetch_orders([
+            'q' => $q,
+            'limit' => $orderPagination['per_page'],
+            'offset' => $orderPagination['offset'],
+        ]);
+    }
 }
-$totalResults = count($customers) + count($vehicles) + count($orders);
+
+$totalResults = $customerTotal + $vehicleTotal + $orderTotal;
+$pageQuery = ['q' => $q];
+if ($customerPagination['page'] > 1) {
+    $pageQuery['customer_page'] = $customerPagination['page'];
+}
+if ($vehiclePagination['page'] > 1) {
+    $pageQuery['vehicle_page'] = $vehiclePagination['page'];
+}
+if ($orderPagination['page'] > 1) {
+    $pageQuery['order_page'] = $orderPagination['page'];
+}
 
 render_header('Search', 'search', ['search' => $q]);
 ?>
@@ -73,16 +108,17 @@ render_header('Search', 'search', ['search' => $q]);
         <span class="search-count"><strong><?= $totalResults ?></strong> <?= $totalResults === 1 ? 'result' : 'results' ?></span>
         <span>for “<strong><?= e($q) ?></strong>”</span>
         <span class="muted">·</span>
-        <span><?= count($customers) ?> customers</span>
+        <span><?= number_format($customerTotal) ?> customers</span>
         <span class="muted">·</span>
-        <span><?= count($vehicles) ?> vehicles</span>
+        <span><?= number_format($vehicleTotal) ?> vehicles</span>
         <span class="muted">·</span>
-        <span><?= count($orders) ?> repair orders</span>
+        <span><?= number_format($orderTotal) ?> repair orders</span>
     </div>
 
-    <?php if ($customers): ?>
+    <?php if ($customerTotal > 0): ?>
         <section class="result-section">
-            <h2><?= icon('users', 18) ?> Customers <span class="muted small">(<?= count($customers) ?>)</span></h2>
+            <h2><?= icon('users', 18) ?> Customers <span class="muted small">(<?= number_format($customerTotal) ?>)</span></h2>
+            <?php render_pagination($customerPagination, '/search.php', $pageQuery, 'customer_page'); ?>
             <div class="card">
                 <div class="table-wrap">
                     <table class="data-table">
@@ -114,12 +150,14 @@ render_header('Search', 'search', ['search' => $q]);
                     </table>
                 </div>
             </div>
+            <?php render_pagination($customerPagination, '/search.php', $pageQuery, 'customer_page'); ?>
         </section>
     <?php endif; ?>
 
-    <?php if ($vehicles): ?>
+    <?php if ($vehicleTotal > 0): ?>
         <section class="result-section">
-            <h2><?= icon('car', 18) ?> Vehicles <span class="muted small">(<?= count($vehicles) ?>)</span></h2>
+            <h2><?= icon('car', 18) ?> Vehicles <span class="muted small">(<?= number_format($vehicleTotal) ?>)</span></h2>
+            <?php render_pagination($vehiclePagination, '/search.php', $pageQuery, 'vehicle_page'); ?>
             <div class="card">
                 <div class="table-wrap">
                     <table class="data-table">
@@ -152,12 +190,14 @@ render_header('Search', 'search', ['search' => $q]);
                     </table>
                 </div>
             </div>
+            <?php render_pagination($vehiclePagination, '/search.php', $pageQuery, 'vehicle_page'); ?>
         </section>
     <?php endif; ?>
 
-    <?php if ($orders): ?>
+    <?php if ($orderTotal > 0): ?>
         <section class="result-section">
-            <h2><?= icon('wrench', 18) ?> Repair orders <span class="muted small">(<?= count($orders) ?>)</span></h2>
+            <h2><?= icon('wrench', 18) ?> Repair orders <span class="muted small">(<?= number_format($orderTotal) ?>)</span></h2>
+            <?php render_pagination($orderPagination, '/search.php', $pageQuery, 'order_page'); ?>
             <div class="card">
                 <div class="table-wrap">
                     <table class="data-table">
@@ -195,6 +235,7 @@ render_header('Search', 'search', ['search' => $q]);
                     </table>
                 </div>
             </div>
+            <?php render_pagination($orderPagination, '/search.php', $pageQuery, 'order_page'); ?>
         </section>
     <?php endif; ?>
 <?php endif; ?>

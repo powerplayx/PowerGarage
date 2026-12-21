@@ -1,6 +1,10 @@
 <?php
 declare(strict_types=1);
 
+if (!defined('PG_LIST_PAGE_SIZE')) {
+    define('PG_LIST_PAGE_SIZE', 100);
+}
+
 /* -------------------------------------------------------------------------
 | Escaping, UI and request helpers
 | ---------------------------------------------------------------------- */
@@ -92,6 +96,74 @@ function request_id(string $key = 'id'): int
         return (int) $value;
     }
     return (int) $value;
+}
+
+/**
+ * Clamp a requested page and return its offset/range metadata.
+ *
+ * @return array{page:int,per_page:int,total:int,total_pages:int,offset:int,from:int,to:int}
+ */
+function pagination_state(int $total, int $perPage, int $requestedPage): array
+{
+    $perPage = max(1, $perPage);
+    $total = max(0, $total);
+    $totalPages = max(1, (int) ceil($total / $perPage));
+    $page = min(max(1, $requestedPage), $totalPages);
+    $offset = ($page - 1) * $perPage;
+
+    return [
+        'page' => $page,
+        'per_page' => $perPage,
+        'total' => $total,
+        'total_pages' => $totalPages,
+        'offset' => $offset,
+        'from' => $total > 0 ? $offset + 1 : 0,
+        'to' => min($total, $offset + $perPage),
+    ];
+}
+
+/**
+ * Build a list-page URL while preserving the active filters.
+ */
+function pagination_url(string $path, array $query, string $pageKey, int $page): string
+{
+    if ($page <= 1) {
+        unset($query[$pageKey]);
+    } else {
+        $query[$pageKey] = $page;
+    }
+    $query = array_filter($query, static fn ($value): bool => $value !== '' && $value !== null);
+    return $path . ($query ? '?' . http_build_query($query) : '');
+}
+
+/**
+ * Page numbers to show, with null representing an ellipsis.
+ *
+ * @return array<int, int|null>
+ */
+function pagination_window(int $page, int $totalPages, int $radius = 2): array
+{
+    $start = max(1, $page - $radius);
+    $end = min($totalPages, $page + $radius);
+    $window = [];
+
+    if ($start > 1) {
+        $window[] = 1;
+        if ($start > 2) {
+            $window[] = null;
+        }
+    }
+    for ($i = $start; $i <= $end; $i++) {
+        $window[] = $i;
+    }
+    if ($end < $totalPages) {
+        if ($end < $totalPages - 1) {
+            $window[] = null;
+        }
+        $window[] = $totalPages;
+    }
+
+    return $window;
 }
 
 function redirect(string $path): never
@@ -665,13 +737,11 @@ function order_full_totals(array $order, array $items, array $payments): array
 }
 
 /**
- * Fetch orders with customer/vehicle info and totals.
+ * Build the shared WHERE clause for repair-order lists.
  *
- * Supported filters: q, status, from, to, customer_id, vehicle_id, limit.
- *
- * @return array<int, array<string, mixed>>
+ * @return array{0:string,1:array<int,string>}
  */
-function fetch_orders(array $filters = []): array
+function order_filter_where(array $filters = []): array
 {
     $where = ['o.garage_id = ?'];
     $params = [tenant_garage_id()];
@@ -737,6 +807,20 @@ function fetch_orders(array $filters = []): array
         $params[] = $vehicleId;
     }
 
+    return [implode(' AND ', $where), $params];
+}
+
+/**
+ * Fetch orders with customer/vehicle info and totals.
+ *
+ * Supported filters: q, status, from, to, customer_id, vehicle_id, limit, offset.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function fetch_orders(array $filters = []): array
+{
+    [$whereSql, $params] = order_filter_where($filters);
+
     $sql = 'SELECT o.*, c.name AS customer_name, c.phone AS customer_phone,
                    v.plate_no, v.plate_province, v.make, v.model, v.year AS vehicle_year,
                    COALESCE((SELECT SUM(oi.quantity * oi.unit_price) FROM order_items oi WHERE oi.order_id = o.id), 0) AS subtotal,
@@ -745,12 +829,13 @@ function fetch_orders(array $filters = []): array
             FROM orders o
             JOIN customers c ON c.id = o.customer_id
             JOIN vehicles v ON v.id = o.vehicle_id
-            WHERE ' . implode(' AND ', $where) . '
+            WHERE ' . $whereSql . '
             ORDER BY o.service_date DESC, o.id DESC';
 
-    $limit = (int) ($filters['limit'] ?? 0);
+    $limit = max(0, (int) ($filters['limit'] ?? 0));
+    $offset = max(0, (int) ($filters['offset'] ?? 0));
     if ($limit > 0) {
-        $sql .= ' LIMIT ' . $limit;
+        $sql .= ' LIMIT ' . $limit . ' OFFSET ' . $offset;
     }
 
     $stmt = db()->prepare($sql);
@@ -763,6 +848,63 @@ function fetch_orders(array $filters = []): array
     unset($row);
 
     return $rows;
+}
+
+function count_orders(array $filters = []): int
+{
+    [$whereSql, $params] = order_filter_where($filters);
+    $stmt = db()->prepare(
+        'SELECT COUNT(*)
+         FROM orders o
+         JOIN customers c ON c.id = o.customer_id
+         JOIN vehicles v ON v.id = o.vehicle_id
+         WHERE ' . $whereSql
+    );
+    $stmt->execute($params);
+    return (int) $stmt->fetchColumn();
+}
+
+/**
+ * Count and total all orders matching the filters.
+ *
+ * @return array{order_count:int,billed_total:float,collected_total:float,outstanding_total:float}
+ */
+function fetch_order_summary(array $filters = []): array
+{
+    [$whereSql, $params] = order_filter_where($filters);
+
+    $stmt = db()->prepare(
+        'SELECT o.status, o.discount, o.tax_rate,
+                COALESCE((SELECT SUM(oi.quantity * oi.unit_price) FROM order_items oi WHERE oi.order_id = o.id), 0) AS subtotal,
+                COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.order_id = o.id), 0) AS paid
+         FROM orders o
+         JOIN customers c ON c.id = o.customer_id
+         JOIN vehicles v ON v.id = o.vehicle_id
+         WHERE ' . $whereSql
+    );
+    $stmt->execute($params);
+
+    $orderCount = 0;
+    $billedTotal = 0.0;
+    $collectedTotal = 0.0;
+    $outstandingTotal = 0.0;
+    while ($row = $stmt->fetch()) {
+        $orderCount++;
+        if ($row['status'] === 'cancelled') {
+            continue;
+        }
+        $totals = order_row_totals($row);
+        $billedTotal += $totals['total'];
+        $collectedTotal += $totals['paid'];
+        $outstandingTotal += $totals['balance'];
+    }
+
+    return [
+        'order_count' => $orderCount,
+        'billed_total' => round($billedTotal, 2),
+        'collected_total' => round($collectedTotal, 2),
+        'outstanding_total' => round($outstandingTotal, 2),
+    ];
 }
 
 /**
@@ -781,9 +923,9 @@ function group_orders_by_day(array $orders): array
 }
 
 /**
- * @return array<int, array<string, mixed>>
+ * @return array{0:string,1:array<int,string>}
  */
-function fetch_customers(string $q = ''): array
+function customer_filter_where(string $q = ''): array
 {
     $where = 'c.garage_id = ?';
     $params = [tenant_garage_id()];
@@ -798,24 +940,47 @@ function fetch_customers(string $q = ''): array
         }
         $where .= ')';
     }
-
-    $stmt = db()->prepare(
-        "SELECT c.*,
-                (SELECT COUNT(*) FROM vehicles v WHERE v.customer_id = c.id) AS vehicle_count,
-                (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.id) AS order_count,
-                (SELECT MAX(o.service_date) FROM orders o WHERE o.customer_id = c.id) AS last_visit
-         FROM customers c
-         WHERE {$where}
-         ORDER BY c.name ASC, c.id DESC"
-    );
-    $stmt->execute($params);
-    return $stmt->fetchAll();
+    return [$where, $params];
 }
 
 /**
  * @return array<int, array<string, mixed>>
  */
-function fetch_vehicles(string $q = '', int $customerId = 0): array
+function fetch_customers(string $q = '', int $limit = 0, int $offset = 0): array
+{
+    [$where, $params] = customer_filter_where($q);
+
+    $sql = "SELECT c.*,
+                   (SELECT COUNT(*) FROM vehicles v WHERE v.customer_id = c.id) AS vehicle_count,
+                   (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.id) AS order_count,
+                   (SELECT MAX(o.service_date) FROM orders o WHERE o.customer_id = c.id) AS last_visit
+            FROM customers c
+            WHERE {$where}
+            ORDER BY c.name ASC, c.id DESC";
+
+    $limit = max(0, $limit);
+    $offset = max(0, $offset);
+    if ($limit > 0) {
+        $sql .= ' LIMIT ' . $limit . ' OFFSET ' . $offset;
+    }
+
+    $stmt = db()->prepare($sql);
+    $stmt->execute($params);
+    return $stmt->fetchAll();
+}
+
+function count_customers(string $q = ''): int
+{
+    [$where, $params] = customer_filter_where($q);
+    $stmt = db()->prepare("SELECT COUNT(*) FROM customers c WHERE {$where}");
+    $stmt->execute($params);
+    return (int) $stmt->fetchColumn();
+}
+
+/**
+ * @return array{0:string,1:array<int,string>}
+ */
+function vehicle_filter_where(string $q = '', int $customerId = 0): array
 {
     $where = ['v.garage_id = ?'];
     $params = [tenant_garage_id()];
@@ -844,19 +1009,47 @@ function fetch_vehicles(string $q = '', int $customerId = 0): array
         $where[] = 'v.customer_id = ?';
         $params[] = $customerId;
     }
+    return [implode(' AND ', $where), $params];
+}
 
-    $stmt = db()->prepare(
-        'SELECT v.*, c.name AS customer_name, c.phone AS customer_phone,
-                (SELECT COUNT(*) FROM orders o WHERE o.vehicle_id = v.id) AS order_count,
-                (SELECT MAX(o.service_date) FROM orders o WHERE o.vehicle_id = v.id) AS last_visit,
-                (SELECT MAX(o.mileage_in) FROM orders o WHERE o.vehicle_id = v.id) AS last_mileage
-         FROM vehicles v
-         JOIN customers c ON c.id = v.customer_id
-         WHERE ' . implode(' AND ', $where) . '
-         ORDER BY v.plate_no ASC, v.id DESC'
-    );
+/**
+ * @return array<int, array<string, mixed>>
+ */
+function fetch_vehicles(string $q = '', int $customerId = 0, int $limit = 0, int $offset = 0): array
+{
+    [$where, $params] = vehicle_filter_where($q, $customerId);
+
+    $sql = 'SELECT v.*, c.name AS customer_name, c.phone AS customer_phone,
+                   (SELECT COUNT(*) FROM orders o WHERE o.vehicle_id = v.id) AS order_count,
+                   (SELECT MAX(o.service_date) FROM orders o WHERE o.vehicle_id = v.id) AS last_visit,
+                   (SELECT MAX(o.mileage_in) FROM orders o WHERE o.vehicle_id = v.id) AS last_mileage
+            FROM vehicles v
+            JOIN customers c ON c.id = v.customer_id
+            WHERE ' . $where . '
+            ORDER BY v.plate_no ASC, v.id DESC';
+
+    $limit = max(0, $limit);
+    $offset = max(0, $offset);
+    if ($limit > 0) {
+        $sql .= ' LIMIT ' . $limit . ' OFFSET ' . $offset;
+    }
+
+    $stmt = db()->prepare($sql);
     $stmt->execute($params);
     return $stmt->fetchAll();
+}
+
+function count_vehicles(string $q = '', int $customerId = 0): int
+{
+    [$where, $params] = vehicle_filter_where($q, $customerId);
+    $stmt = db()->prepare(
+        'SELECT COUNT(*)
+         FROM vehicles v
+         JOIN customers c ON c.id = v.customer_id
+         WHERE ' . $where
+    );
+    $stmt->execute($params);
+    return (int) $stmt->fetchColumn();
 }
 
 /**

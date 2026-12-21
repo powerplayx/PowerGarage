@@ -20,21 +20,22 @@ if ($to !== '' && !valid_date($to)) {
 }
 
 $filters = ['q' => $q, 'status' => $status, 'from' => $from, 'to' => $to];
-$orders = fetch_orders($filters);
-$grouped = group_orders_by_day($orders);
+$summary = fetch_order_summary($filters);
+$recordCount = (int) $summary['order_count'];
+$billedTotal = (float) $summary['billed_total'];
+$collectedTotal = (float) $summary['collected_total'];
+$outstandingTotal = (float) $summary['outstanding_total'];
 
-$recordCount = count($orders);
-$billedTotal = 0.0;
-$collectedTotal = 0.0;
-$outstandingTotal = 0.0;
-foreach ($orders as $order) {
-    if ($order['status'] === 'cancelled') {
-        continue;
-    }
-    $billedTotal += (float) $order['totals']['total'];
-    $collectedTotal += (float) $order['totals']['paid'];
-    $outstandingTotal += (float) $order['totals']['balance'];
+$pagination = pagination_state($recordCount, PG_LIST_PAGE_SIZE, request_id('page'));
+$pageQuery = ['q' => $q, 'status' => $status, 'from' => $from, 'to' => $to];
+$orders = [];
+if ($recordCount > 0) {
+    $listFilters = $filters;
+    $listFilters['limit'] = $pagination['per_page'];
+    $listFilters['offset'] = $pagination['offset'];
+    $orders = fetch_orders($listFilters);
 }
+$grouped = group_orders_by_day($orders);
 
 $hasFilters = $q !== '' || $status !== '' || $from !== '' || $to !== '';
 $recordWord = $recordCount === 1 ? 'record' : 'records';
@@ -105,6 +106,8 @@ page_heading(
         </div>
     </section>
 <?php endif; ?>
+
+<?php render_pagination($pagination, '/orders.php', $pageQuery); ?>
 
 <?php if (!$grouped): ?>
     <div class="card">
@@ -223,6 +226,7 @@ page_heading(
             </div>
         </section>
     <?php endforeach; ?>
+    <?php render_pagination($pagination, '/orders.php', $pageQuery); ?>
 <?php endif; ?>
 
 <?php

@@ -38,20 +38,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$vehicles = fetch_vehicles('', $id);
-$orders = fetch_orders(['customer_id' => $id]);
+$vehicleCount = count_vehicles('', $id);
+$vehiclePagination = pagination_state($vehicleCount, PG_LIST_PAGE_SIZE, request_id('vehicle_page'));
+$vehicles = fetch_vehicles('', $id, $vehiclePagination['per_page'], $vehiclePagination['offset']);
 
-$totalBilled = 0.0;
-$outstanding = 0.0;
-foreach ($orders as $order) {
-    if ($order['status'] === 'cancelled') {
-        continue;
-    }
-    $totalBilled += (float) $order['totals']['total'];
-    $outstanding += (float) $order['totals']['balance'];
+$orderSummary = fetch_order_summary(['customer_id' => $id]);
+$orderCount = (int) $orderSummary['order_count'];
+$orderPagination = pagination_state($orderCount, PG_LIST_PAGE_SIZE, request_id('order_page'));
+$orders = [];
+if ($orderCount > 0) {
+    $orders = fetch_orders([
+        'customer_id' => $id,
+        'limit' => $orderPagination['per_page'],
+        'offset' => $orderPagination['offset'],
+    ]);
+}
+$totalBilled = (float) $orderSummary['billed_total'];
+$outstanding = (float) $orderSummary['outstanding_total'];
+
+$pageQuery = ['id' => $id];
+if ($vehiclePagination['page'] > 1) {
+    $pageQuery['vehicle_page'] = $vehiclePagination['page'];
+}
+if ($orderPagination['page'] > 1) {
+    $pageQuery['order_page'] = $orderPagination['page'];
 }
 
-$canDelete = count($vehicles) === 0 && count($orders) === 0;
+$canDelete = $vehicleCount === 0 && $orderCount === 0;
 $actions = '';
 if ($canOperate) {
     $actions .= '<a class="btn btn-primary" href="/order_form.php?customer_id=' . $id . '">' . icon('plus', 17) . ' New order for this customer</a>'
@@ -87,8 +100,8 @@ render_header(data_marker($customer['name']), 'customers');
 </div>
 
 <div class="stats-grid stats-grid-3">
-    <?= stat_card('Vehicles', (string) count($vehicles), 'car', 'Cars on file for this customer', 'blue') ?>
-    <?= stat_card('Repair orders', (string) count($orders), 'wrench', 'All service records', 'brand') ?>
+    <?= stat_card('Vehicles', number_format($vehicleCount), 'car', 'Cars on file for this customer', 'blue') ?>
+    <?= stat_card('Repair orders', number_format($orderCount), 'wrench', 'All service records', 'brand') ?>
     <?= stat_card('Outstanding balance', money($outstanding), 'receipt', 'Total billed: ' . money($totalBilled), 'red') ?>
 </div>
 
@@ -98,11 +111,12 @@ render_header(data_marker($customer['name']), 'customers');
             <div class="card-header">
                 <div>
                     <h2>Vehicles</h2>
-                    <p class="card-subtitle"><?= count($vehicles) ?> <?= count($vehicles) === 1 ? 'vehicle' : 'vehicles' ?> registered to this customer</p>
+                    <p class="card-subtitle"><?= number_format($vehicleCount) ?> <?= $vehicleCount === 1 ? 'vehicle' : 'vehicles' ?> registered to this customer</p>
                 </div>
                 <?php if ($canOperate): ?><a class="btn btn-sm" href="/vehicle_form.php?customer_id=<?= $id ?>"><?= icon('plus', 15) ?> Add vehicle</a><?php endif; ?>
             </div>
             <div class="card-body">
+                <?php render_pagination($vehiclePagination, '/customer_view.php', $pageQuery, 'vehicle_page'); ?>
                 <?php if (!$vehicles): ?>
                     <div class="empty-state">
                         <span class="empty-icon"><?= icon('car', 26) ?></span>
@@ -125,6 +139,7 @@ render_header(data_marker($customer['name']), 'customers');
                         <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
+                <?php render_pagination($vehiclePagination, '/customer_view.php', $pageQuery, 'vehicle_page'); ?>
             </div>
         </div>
 
@@ -137,6 +152,7 @@ render_header(data_marker($customer['name']), 'customers');
                 <?php if ($canOperate): ?><a class="btn btn-sm" href="/order_form.php?customer_id=<?= $id ?>"><?= icon('plus', 15) ?> New order</a><?php endif; ?>
             </div>
             <div class="card-body flush">
+                <div class="pagination-inset"><?php render_pagination($orderPagination, '/customer_view.php', $pageQuery, 'order_page'); ?></div>
                 <?php if (!$orders): ?>
                     <div class="empty-state">
                         <span class="empty-icon"><?= icon('wrench', 26) ?></span>
@@ -182,6 +198,7 @@ render_header(data_marker($customer['name']), 'customers');
                         </table>
                     </div>
                 <?php endif; ?>
+                <div class="pagination-inset"><?php render_pagination($orderPagination, '/customer_view.php', $pageQuery, 'order_page'); ?></div>
             </div>
         </div>
     </div>
