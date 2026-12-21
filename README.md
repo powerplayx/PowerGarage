@@ -9,6 +9,7 @@ A multi-garage PHP + MariaDB workshop management application for car garages. Ea
 - **Published directory:** `/home/deck/Documents/www/powerplayx.com/PowerGarage/`
 - **Published URL on this server:** <http://127.0.0.1/PowerGarage/>
 - **Public site URL:** <https://powerplayx.com/PowerGarage/>
+- **Version:** v0.51 (build 1)
 - **Currency:** Thai baht (฿) by default, configurable per garage
 
 ## Initial accounts
@@ -177,16 +178,35 @@ After **every code update**, publish the application with:
 The script:
 
 1. Checks PHP syntax before copying anything.
-2. Syncs the application into the published directory while preserving uploaded subscription bills in `storage/`.
-3. Installs the Apache and PHP-FPM settings for this target.
-4. Creates small entry-point files in the published root that include each page under `public/`, so URLs such as `/PowerGarage/login.php` resolve without `mod_rewrite`. The real PHP files stay under `public/` and remain available to internal includes.
-5. Applies permissions so Apache/PHP-FPM can read the code and write subscription bills.
+2. Increments the build number (and therefore the app version) unless `--no-bump` is passed.
+3. Syncs the application into the published directory while preserving uploaded subscription bills in `storage/`.
+4. Installs the Apache and PHP-FPM settings for this target.
+5. Creates small entry-point files in the published root that include each page under `public/`, so URLs such as `/PowerGarage/login.php` resolve without `mod_rewrite`. The real PHP files stay under `public/` and remain available to internal includes.
+6. Applies permissions so Apache/PHP-FPM can read the code and write subscription bills.
 
 Do not edit the published copy directly: the next publish overwrites code changes. Edit this source tree and run the script again.
 
 The published directory is designed to be mounted at `/PowerGarage/` on `powerplayx.com`. If the folder name or domain changes, update `SetEnv PG_BASE_PATH` and `SetEnv PG_APP_URL` in [deploy/powerplayx.htaccess](deploy/powerplayx.htaccess) and publish again. The application automatically prefixes links, redirects, assets and email URLs with the mount path. The deployment has no symlinks, so it can be uploaded or synchronised with standard file-copy tools.
 
 The deployed session cookie is named `powergarage_session`, scoped to `/PowerGarage/`, and marked `Secure` when the request arrives over HTTPS. In the current environment the published copy can be viewed directly at <http://127.0.0.1/PowerGarage/>; the public URL becomes available when this directory is synchronised to the public website host.
+
+## Versioning
+
+The tracked [`BUILD`](BUILD) file holds a single integer build number. The app version is calculated as:
+
+```text
+version = 0.5 + build / 100
+```
+
+Build 1 is `v0.51`, build 2 is `v0.52`, build 50 is `v1.00`, and so on. The current version is shown at the bottom of the sidebar, on the sign-in pages, in the page metadata and is appended to CSS/JS URLs for cache busting.
+
+- `./scripts/publish.sh` — bump the build and publish the next version (default).
+- `./scripts/publish.sh --no-bump` — republish without changing the version.
+- `php scripts/version.php` — show the current build and version.
+- `php scripts/version.php --bump` — bump the build without publishing.
+- `php scripts/version.php --set=N` — set a specific manual build number.
+
+The version helper is in [`app/version.php`](app/version.php). The build bump also updates the version line at the top of this README.
 
 ## Database
 
@@ -410,13 +430,15 @@ PowerGarage/
 │   ├── powerplayx.htaccess  Apache rules for the published /PowerGarage/ path
 │   └── powerplayx.user.ini   PHP-FPM upload and error-display limits
 ├── scripts/
-│   └── publish.sh          Publish the app to the powerplayx.com web tree
+│   ├── publish.sh          Publish the app to the powerplayx.com web tree
+│   └── version.php         Show, bump or set the build number
 ├── database/
 │   ├── schema.sql          Full multi-garage schema and initial accounts
 │   ├── migrate_v2.php      Upgrade from single-garage v1
 │   └── sample_data.sql     Optional demonstration records for garage #1
 ├── storage/
 │   └── bills/              Private uploaded subscription bills
+├── BUILD                   Current build number (version = 0.5 + build/100)
 ├── config.example.php      Safe configuration template (copy to local config.php)
 ├── run.sh                  Start the local PHP server
 ├── .gitignore

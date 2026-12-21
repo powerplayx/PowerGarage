@@ -61,10 +61,11 @@ header('Content-Type: text/html; charset=UTF-8');
 <head>
     <meta charset="utf-8">
     <meta name="pg-base-path" content="<?= e(PG_BASE_PATH) ?>">
+    <meta name="pg-version" content="<?= e(app_version()) ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Invoice <?= e($order['order_no']) ?> · <?= e($businessName) ?></title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/assets/invoice.css">
+    <link rel="stylesheet" href="/assets/invoice.css?v=<?= e(app_version()) ?>">
     <style>
         @page {
             size: <?= e($paperCss) ?>;

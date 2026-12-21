@@ -241,6 +241,13 @@ img { max-width: 100%; }
     color: #7f91a9;
 }
 
+.sidebar-version {
+    margin-left: auto;
+    color: #6f8299;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
 .live-dot {
     width: 7px;
     height: 7px;

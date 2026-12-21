@@ -562,7 +562,7 @@ render_header($isEdit ? 'Edit repair order' : 'New repair order', 'orders');
     </template>
 <?php endif; ?>
 
-<?php if ($canCreate): ?><script src="/assets/order-form.js"></script><?php endif; ?>
+<?php if ($canCreate): ?><script src="/assets/order-form.js?v=<?= e(app_version()) ?>"></script><?php endif; ?>
 <?php
 render_footer();
 ?>

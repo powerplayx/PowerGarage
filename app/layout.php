@@ -139,10 +139,11 @@ function render_header(string $title, string $active = '', array $options = []):
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="pg-base-path" content="<?= e(PG_BASE_PATH) ?>">
+    <meta name="pg-version" content="<?= e(app_version()) ?>">
     <?php render_theme_bootstrap(); ?>
     <title><?= e($pageTitle) ?></title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/assets/app.css">
+    <link rel="stylesheet" href="/assets/app.css?v=<?= e(app_version()) ?>">
 </head>
 <body class="app-body">
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -169,6 +170,7 @@ function render_header(string $title, string $active = '', array $options = []):
         <?php endif; ?>
         <div class="sidebar-foot">
             <span class="live-dot"></span> MariaDB connected
+            <span class="sidebar-version">v<?= e(app_version()) ?></span>
         </div>
     </aside>
     <button class="sidebar-backdrop" type="button" data-sidebar-close aria-label="Close navigation"></button>
@@ -204,7 +206,7 @@ function render_footer(): void
         </main>
     </div>
 </div>
-<script src="/assets/app.js"></script>
+<script src="/assets/app.js?v=<?= e(app_version()) ?>"></script>
 </body>
 </html>
     <?php
@@ -233,10 +235,11 @@ function render_admin_header(string $title, string $active = 'admin'): void
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="pg-base-path" content="<?= e(PG_BASE_PATH) ?>">
+    <meta name="pg-version" content="<?= e(app_version()) ?>">
     <?php render_theme_bootstrap(); ?>
     <title><?= e($pageTitle) ?></title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/assets/app.css">
+    <link rel="stylesheet" href="/assets/app.css?v=<?= e(app_version()) ?>">
 </head>
 <body class="app-body admin-body">
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -267,6 +270,7 @@ function render_admin_header(string $title, string $active = 'admin'): void
         <?php endif; ?>
         <div class="sidebar-foot">
             <span class="live-dot"></span> MariaDB connected
+            <span class="sidebar-version">v<?= e(app_version()) ?></span>
         </div>
     </aside>
     <button class="sidebar-backdrop" type="button" data-sidebar-close aria-label="Close navigation"></button>
@@ -310,10 +314,11 @@ function render_auth_header(string $title, string $subtitle = '', bool $wide = f
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="pg-base-path" content="<?= e(PG_BASE_PATH) ?>">
+    <meta name="pg-version" content="<?= e(app_version()) ?>">
     <?php render_theme_bootstrap(); ?>
     <title><?= e($title) ?> · <?= e(PG_APP_NAME) ?></title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/assets/app.css">
+    <link rel="stylesheet" href="/assets/app.css?v=<?= e(app_version()) ?>">
 </head>
 <body class="auth-body">
 <main class="auth-shell">
@@ -357,10 +362,10 @@ function render_auth_footer(): void
 {
     ?>
         </div>
-        <p class="auth-footnote">Powered by <?= e(PG_APP_NAME) ?> · Local garage management</p>
+        <p class="auth-footnote">Powered by <?= e(PG_APP_NAME) ?> v<?= e(app_version()) ?> · Local garage management</p>
     </section>
 </main>
-<script src="/assets/app.js"></script>
+<script src="/assets/app.js?v=<?= e(app_version()) ?>"></script>
 </body>
 </html>
     <?php

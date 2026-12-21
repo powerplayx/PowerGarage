@@ -2,7 +2,10 @@
 #
 # Publish PowerGarage to the powerplayx.com web root.
 #
-# Usage: ./scripts/publish.sh
+# Usage: ./scripts/publish.sh [--no-bump]
+#
+# By default the build number is incremented before publishing. Use --no-bump
+# for a redeploy that should not create a new version.
 #
 # The source tree stays in this repository. The published directory contains a
 # copy of the application plus small root entry points that include the public
@@ -12,6 +15,21 @@
 set -euo pipefail
 
 umask 022
+
+BUMP_BUILD=1
+for arg in "$@"; do
+    case "$arg" in
+        --no-bump) BUMP_BUILD=0 ;;
+        -h|--help)
+            echo "Usage: ./scripts/publish.sh [--no-bump]"
+            exit 0
+            ;;
+        *)
+            echo "Unknown option: $arg" >&2
+            exit 1
+            ;;
+    esac
+done
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEST="/home/deck/Documents/www/powerplayx.com/PowerGarage"
@@ -31,6 +49,12 @@ done
 # Refuse to publish a tree with a PHP syntax error.
 php -l "$SRC/config.php" >/dev/null
 find "$SRC/app" "$SRC/public" -name '*.php' -print0 | xargs -0 -n1 php -l >/dev/null
+
+if [[ "$BUMP_BUILD" == "1" ]]; then
+    php "$SRC/scripts/version.php" --bump
+else
+    php "$SRC/scripts/version.php" >/dev/null
+fi
 
 mkdir -p "$DEST/storage/bills"
 

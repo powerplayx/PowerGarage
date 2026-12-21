@@ -23,7 +23,7 @@ SetEnv PG_APP_URL https://powerplayx.com/PowerGarage
 </If>
 
 # Deployment files and source documents are not web content.
-<FilesMatch "^(\.|README\.md$|run\.sh$|config.*\.php$|composer\.(json|lock)$)">
+<FilesMatch "^(\.|BUILD$|README\.md$|run\.sh$|config.*\.php$|composer\.(json|lock)$)">
     Require all denied
 </FilesMatch>
 <FilesMatch "\.(sql|ini|md|log|sh)$">
