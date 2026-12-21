@@ -9,7 +9,7 @@ A multi-garage PHP + MariaDB workshop management application for car garages. Ea
 - **Published directory:** `/home/deck/Documents/www/powerplayx.com/PowerGarage/`
 - **Published URL on this server:** <http://127.0.0.1/PowerGarage/>
 - **Public site URL:** <https://powerplayx.com/PowerGarage/>
-- **Version:** v0.56 (build 6)
+- **Version:** v0.57 (build 7)
 - **Currency:** Thai baht (฿) by default, configurable per garage
 
 ## Initial accounts
@@ -43,6 +43,7 @@ Garage workflow:
 
 - **Dashboard** — today's jobs, in-progress count, money collected today, outstanding balances, last-seven-days chart and quick actions.
 - **Repair orders** — customer, vehicle, service date, mileage, complaint, diagnosis, assigned mechanic, job status and internal notes.
+- **Quick new-job entry** — open a new repair order without creating the customer or vehicle first. Type a customer name, mobile or car plate to search existing records grouped by customer and their vehicles, or enter a new customer name, mobile and plate; missing records are created when the order is saved.
 - **Parts and labour** — any number of line items with type, description, quantity and unit price. Quantities may be decimal (for example 4.5 litres of oil).
 - **Payments** — full or partial payments by cash, bank transfer, card or other method, with date, reference and note. Overpayment and future payment dates are rejected. Removing a payment brings the balance back.
 - **Billing** — subtotal, discount, VAT rate and total are calculated automatically. Each order stores its own VAT rate. Editing a paid order cannot lower the total below payments already received.

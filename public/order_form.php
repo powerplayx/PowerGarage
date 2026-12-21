@@ -19,15 +19,22 @@ if ($isEdit) {
     $existingItems = get_order_items($id);
 }
 
-$stmt = db()->prepare('SELECT id, name, phone FROM customers WHERE garage_id = ? ORDER BY name ASC, id ASC');
-$stmt->execute([$garageId]);
-$customers = $stmt->fetchAll();
-$stmt = db()->prepare(
-    'SELECT id, customer_id, plate_no, plate_province, make, model, year, mileage
-     FROM vehicles WHERE garage_id = ? ORDER BY plate_no ASC, id ASC'
-);
-$stmt->execute([$garageId]);
-$vehicles = $stmt->fetchAll();
+// The edit form still uses the classic customer/vehicle selects. A new job
+// starts with the quick customer/vehicle search instead, so it does not need
+// the full customer and vehicle lists up front.
+$customers = [];
+$vehicles = [];
+if ($isEdit) {
+    $stmt = db()->prepare('SELECT id, name, phone FROM customers WHERE garage_id = ? ORDER BY name ASC, id ASC');
+    $stmt->execute([$garageId]);
+    $customers = $stmt->fetchAll();
+    $stmt = db()->prepare(
+        'SELECT id, customer_id, plate_no, plate_province, make, model, year, mileage
+         FROM vehicles WHERE garage_id = ? ORDER BY plate_no ASC, id ASC'
+    );
+    $stmt->execute([$garageId]);
+    $vehicles = $stmt->fetchAll();
+}
 $mechanics = distinct_mechanics();
 $statuses = order_statuses();
 $maxMileage = 9999999;
@@ -42,28 +49,43 @@ if (!$isEdit) {
         $prefilledVehicle = get_vehicle($preselectVehicleId);
         if ($prefilledVehicle) {
             $preselectCustomerId = (int) $prefilledVehicle['customer_id'];
+        } else {
+            $preselectVehicleId = 0;
         }
     } elseif ($preselectCustomerId > 0) {
-        $preselectVehicleId = (int) (fetch_one(
-            'SELECT id FROM vehicles WHERE customer_id = ? AND garage_id = ? ORDER BY id DESC LIMIT 1',
-            [$preselectCustomerId, $garageId]
-        )['id'] ?? 0);
+        if (!get_customer($preselectCustomerId)) {
+            $preselectCustomerId = 0;
+        } else {
+            $preselectVehicleId = (int) (fetch_one(
+                'SELECT id FROM vehicles WHERE customer_id = ? AND garage_id = ? ORDER BY id DESC LIMIT 1',
+                [$preselectCustomerId, $garageId]
+            )['id'] ?? 0);
+        }
+    }
+    if ($preselectVehicleId > 0) {
+        $prefilledVehicle = $prefilledVehicle ?? get_vehicle($preselectVehicleId);
+        if (!$prefilledVehicle || (int) $prefilledVehicle['customer_id'] !== $preselectCustomerId) {
+            $preselectVehicleId = 0;
+            $prefilledVehicle = null;
+        }
+    }
+    if ($preselectCustomerId > 0 && !get_customer($preselectCustomerId)) {
+        $preselectCustomerId = 0;
+        $preselectVehicleId = 0;
+        $prefilledVehicle = null;
     }
 }
 
-$customerIds = array_map(static fn (array $c): int => (int) $c['id'], $customers);
-$vehicleIds = array_map(static fn (array $v): int => (int) $v['id'], $vehicles);
-if (!in_array($preselectCustomerId, $customerIds, true)) {
-    $preselectCustomerId = 0;
-}
-if (!in_array($preselectVehicleId, $vehicleIds, true)) {
-    $preselectVehicleId = 0;
-}
+$customerIds = $isEdit ? array_map(static fn (array $c): int => (int) $c['id'], $customers) : [];
+$vehicleIds = $isEdit ? array_map(static fn (array $v): int => (int) $v['id'], $vehicles) : [];
 
 $defaultTaxRate = (float) setting('tax_rate', '7');
 $values = [
     'customer_id' => $isEdit ? (int) $order['customer_id'] : $preselectCustomerId,
     'vehicle_id' => $isEdit ? (int) $order['vehicle_id'] : $preselectVehicleId,
+    'new_customer_name' => '',
+    'new_customer_phone' => '',
+    'new_vehicle_plate' => '',
     'service_date' => $isEdit ? (string) $order['service_date'] : date('Y-m-d'),
     'mileage_in' => $isEdit ? (string) ($order['mileage_in'] ?? '') : (string) ($prefilledVehicle['mileage'] ?? ''),
     'complaint' => $isEdit ? (string) ($order['complaint'] ?? '') : '',
@@ -109,6 +131,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $values = [
         'customer_id' => (int) post_str('customer_id'),
         'vehicle_id' => (int) post_str('vehicle_id'),
+        'new_customer_name' => clean_text(post_str('new_customer_name'), 150),
+        'new_customer_phone' => clean_text(post_str('new_customer_phone'), 50),
+        'new_vehicle_plate' => preg_replace('/\s+/u', ' ', clean_text(post_str('new_vehicle_plate'), 30)) ?? '',
         'service_date' => post_str('service_date'),
         'mileage_in' => post_str('mileage_in'),
         'complaint' => clean_text(post_str('complaint'), 5000),
@@ -181,16 +206,88 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    if ($values['customer_id'] <= 0 || !in_array($values['customer_id'], $customerIds, true)) {
-        $errors['customer_id'] = 'Select the customer for this repair order.';
-    }
-    if ($values['vehicle_id'] <= 0 || !in_array($values['vehicle_id'], $vehicleIds, true)) {
-        $errors['vehicle_id'] = 'Select the vehicle for this repair order.';
-    } elseif (isset($errors['customer_id']) === false) {
-        $selectedVehicle = fetch_one('SELECT customer_id FROM vehicles WHERE id = ? AND garage_id = ?', [$values['vehicle_id'], $garageId]);
-        if (!$selectedVehicle || (int) $selectedVehicle['customer_id'] !== (int) $values['customer_id']) {
-            $errors['vehicle_id'] = 'The selected vehicle does not belong to the selected customer.';
+    $newCustomerNeeded = false;
+    $newVehicleNeeded = false;
+
+    if ($isEdit) {
+        if ($values['customer_id'] <= 0 || !in_array($values['customer_id'], $customerIds, true)) {
+            $errors['customer_id'] = 'Select the customer for this repair order.';
         }
+        if ($values['vehicle_id'] <= 0 || !in_array($values['vehicle_id'], $vehicleIds, true)) {
+            $errors['vehicle_id'] = 'Select the vehicle for this repair order.';
+        } elseif (isset($errors['customer_id']) === false) {
+            $selectedVehicle = fetch_one('SELECT customer_id FROM vehicles WHERE id = ? AND garage_id = ?', [$values['vehicle_id'], $garageId]);
+            if (!$selectedVehicle || (int) $selectedVehicle['customer_id'] !== (int) $values['customer_id']) {
+                $errors['vehicle_id'] = 'The selected vehicle does not belong to the selected customer.';
+            }
+        }
+    } else {
+        $quickCustomerId = (int) $values['customer_id'];
+        $quickVehicleId = (int) $values['vehicle_id'];
+        $selectedVehicleRow = null;
+
+        if ($quickVehicleId > 0) {
+            $selectedVehicleRow = get_vehicle($quickVehicleId);
+            if (!$selectedVehicleRow) {
+                $errors['vehicle_id'] = 'Select the vehicle for this repair order.';
+                $quickVehicleId = 0;
+            } elseif ($quickCustomerId <= 0) {
+                $quickCustomerId = (int) $selectedVehicleRow['customer_id'];
+            } elseif ((int) $selectedVehicleRow['customer_id'] !== $quickCustomerId) {
+                $errors['vehicle_id'] = 'The selected vehicle does not belong to the selected customer.';
+                $quickVehicleId = 0;
+                $selectedVehicleRow = null;
+            }
+        }
+
+        $selectedCustomerRow = $quickCustomerId > 0 ? get_customer($quickCustomerId) : null;
+        if ($quickCustomerId > 0 && !$selectedCustomerRow) {
+            $errors['customer_id'] = 'Select the customer for this repair order.';
+            $quickCustomerId = 0;
+        }
+
+        if ($quickCustomerId <= 0) {
+            $newPhone = (string) $values['new_customer_phone'];
+            if ($newPhone === '') {
+                $errors['new_customer_phone'] = 'Enter a mobile phone number so the customer can be found and contacted.';
+            } elseif (!preg_match('/\d/', $newPhone)) {
+                $errors['new_customer_phone'] = 'Enter a valid mobile phone number.';
+            } else {
+                $existingByPhone = find_customer_by_phone($garageId, $newPhone);
+                if ($existingByPhone) {
+                    $quickCustomerId = (int) $existingByPhone['id'];
+                    $selectedCustomerRow = $existingByPhone;
+                }
+            }
+
+            if ($quickCustomerId <= 0) {
+                if ((string) $values['new_customer_name'] === '') {
+                    $errors['new_customer_name'] = 'Enter the customer’s name.';
+                } elseif (!isset($errors['new_customer_phone'])) {
+                    $newCustomerNeeded = true;
+                }
+            }
+        }
+
+        if ($quickVehicleId <= 0) {
+            $newPlate = (string) $values['new_vehicle_plate'];
+            if ($newPlate === '') {
+                $errors['new_vehicle_plate'] = 'Enter the car plate number.';
+            } elseif ($quickCustomerId > 0) {
+                $existingPlate = find_vehicle_by_plate($garageId, $quickCustomerId, $newPlate);
+                if ($existingPlate) {
+                    $quickVehicleId = (int) $existingPlate['id'];
+                    $selectedVehicleRow = $existingPlate;
+                } else {
+                    $newVehicleNeeded = true;
+                }
+            } elseif (!isset($errors['new_customer_name']) && !isset($errors['new_customer_phone'])) {
+                $newVehicleNeeded = true;
+            }
+        }
+
+        $values['customer_id'] = $quickCustomerId;
+        $values['vehicle_id'] = $quickVehicleId;
     }
 
     if ($values['service_date'] === '' || !valid_date($values['service_date'])) {
@@ -260,6 +357,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->beginTransaction();
 
         try {
+            $orderCustomerId = (int) $values['customer_id'];
+            $orderVehicleId = (int) $values['vehicle_id'];
+            if (!$isEdit) {
+                if ($newCustomerNeeded) {
+                    $stmt = $pdo->prepare('INSERT INTO customers (garage_id, name, phone) VALUES (?, ?, ?)');
+                    $stmt->execute([
+                        $garageId,
+                        $values['new_customer_name'],
+                        $values['new_customer_phone'],
+                    ]);
+                    $orderCustomerId = (int) $pdo->lastInsertId();
+                }
+                if ($newVehicleNeeded) {
+                    $stmt = $pdo->prepare('INSERT INTO vehicles (garage_id, customer_id, plate_no) VALUES (?, ?, ?)');
+                    $stmt->execute([
+                        $garageId,
+                        $orderCustomerId,
+                        $values['new_vehicle_plate'],
+                    ]);
+                    $orderVehicleId = (int) $pdo->lastInsertId();
+                }
+                if ($orderCustomerId <= 0 || $orderVehicleId <= 0) {
+                    throw new RuntimeException('Customer and vehicle are required for a repair order.');
+                }
+                $values['customer_id'] = $orderCustomerId;
+                $values['vehicle_id'] = $orderVehicleId;
+            }
+
             if ($isEdit) {
                 $stmt = $pdo->prepare(
                     'UPDATE orders
@@ -296,8 +421,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmt->execute([
                     $garageId,
                     $savedOrderNo,
-                    $values['customer_id'],
-                    $values['vehicle_id'],
+                    $orderCustomerId,
+                    $orderVehicleId,
                     $values['service_date'],
                     $mileageIn,
                     $values['complaint'] !== '' ? $values['complaint'] : null,
@@ -342,7 +467,30 @@ if (!$itemsForDisplay) {
     $itemsForDisplay[] = ['item_type' => 'labor', 'description' => '', 'quantity' => '1', 'unit_price' => ''];
 }
 
-$canCreate = $isEdit || ($customers && $vehicles);
+$selectedQuickCustomer = null;
+$selectedQuickVehicle = null;
+if (!$isEdit) {
+    if ((int) $values['customer_id'] > 0) {
+        $selectedQuickCustomer = get_customer((int) $values['customer_id']);
+    }
+    if ((int) $values['vehicle_id'] > 0) {
+        $selectedQuickVehicle = get_vehicle((int) $values['vehicle_id']);
+    }
+}
+$quickSelectedData = [
+    'customer' => $selectedQuickCustomer ? [
+        'id' => (int) $selectedQuickCustomer['id'],
+        'name' => (string) $selectedQuickCustomer['name'],
+        'phone' => (string) $selectedQuickCustomer['phone'],
+    ] : null,
+    'vehicle' => $selectedQuickVehicle ? [
+        'id' => (int) $selectedQuickVehicle['id'],
+        'label' => vehicle_label($selectedQuickVehicle),
+    ] : null,
+];
+$quickSelectedJson = json_encode($quickSelectedData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
+$quickHasCustomer = $selectedQuickCustomer !== null;
+$quickHasVehicle = $selectedQuickVehicle !== null;
 $cancelUrl = $isEdit ? '/order_view.php?id=' . $id : '/orders.php';
 
 $initialLabor = 0.0;
@@ -392,23 +540,6 @@ render_header($isEdit ? 'Edit repair order' : 'New repair order', 'orders');
     $isEdit ? 'Update the job details, parts, labour and charges.' : 'Record the customer, vehicle, mechanic and all parts and labour for this job. The bill can be printed in A4 or B4.'
 ); ?>
 
-<?php if (!$canCreate): ?>
-    <div class="card">
-        <div class="empty-state empty-state-lg">
-            <span class="empty-icon"><?= icon('wrench', 28) ?></span>
-            <h2><?= !$customers ? 'Add a customer first' : 'Add a vehicle first' ?></h2>
-            <p><?= !$customers ? 'A repair order needs a customer. Create the customer profile, add their vehicle, then return to open the job.' : 'The customer needs at least one vehicle before a repair order can be created.' ?></p>
-            <div class="empty-actions">
-                <?php if (!$customers): ?>
-                    <a class="btn btn-primary" href="/customer_form.php"><?= icon('plus', 17) ?> Add customer</a>
-                <?php else: ?>
-                    <a class="btn btn-primary" href="/customer_form.php"><?= icon('users', 17) ?> Add customer</a>
-                    <a class="btn btn-secondary" href="/vehicle_form.php"><?= icon('car', 17) ?> Add vehicle</a>
-                <?php endif; ?>
-            </div>
-        </div>
-    </div>
-<?php else: ?>
     <form id="order-form" class="order-form-grid" method="post" action="/order_form.php<?= $isEdit ? '?id=' . $id : '' ?>"
           data-currency="<?= e(currency_symbol()) ?>"
           data-i18n="<?= e(js_translation_data([
@@ -422,13 +553,68 @@ render_header($isEdit ? 'Edit repair order' : 'New repair order', 'orders');
               'vehicle',
               'vehicles',
               ' for this customer.',
+              'No matching customers or vehicles.',
+              'Searching…',
+              'Search failed. Try again.',
+              'No vehicles yet — select this customer to add one.',
+              'More vehicles match. Type more of the plate to narrow the list.',
           ])) ?>">
         <?= csrf_field() ?>
         <div class="order-main">
             <div class="card form-card">
                 <div class="form-section">
                     <div class="form-section-title"><?= icon('file', 15) ?> Job details</div>
+
+                    <?php if (!$isEdit): ?>
+                        <div class="quick-entry" id="quick-entry" data-selected="<?= e($quickSelectedJson) ?>">
+                            <div class="quick-search-block">
+                                <label for="quick_search">Speed search existing customers or vehicles</label>
+                                <div class="quick-search-wrap">
+                                    <input id="quick_search" type="search" autocomplete="off" placeholder="Type customer name, mobile or car plate…" aria-controls="quick-results" aria-expanded="false" aria-autocomplete="list">
+                                    <div class="quick-results" id="quick-results" hidden></div>
+                                </div>
+                                <p class="form-hint">Select an existing customer or vehicle, or use the new fields below.</p>
+                            </div>
+                            <?php if (isset($errors['customer_id'])): ?><div class="field-error"><?= e($errors['customer_id']) ?></div><?php endif; ?>
+                            <?php if (isset($errors['vehicle_id'])): ?><div class="field-error"><?= e($errors['vehicle_id']) ?></div><?php endif; ?>
+
+                            <div class="quick-selected" id="quick-selected"<?= $quickHasCustomer ? '' : ' hidden' ?>>
+                                <div class="quick-selected-info">
+                                    <div class="quick-selected-row"><span class="quick-selected-label">Customer</span> <span id="quick-selected-customer"><?= $quickHasCustomer ? data_text($selectedQuickCustomer['name']) . ($selectedQuickCustomer['phone'] !== '' ? ' · ' . data_text($selectedQuickCustomer['phone']) : '') : '' ?></span></div>
+                                    <div class="quick-selected-row" id="quick-selected-vehicle-row"<?= $quickHasVehicle ? '' : ' hidden' ?>><span class="quick-selected-label">Vehicle</span> <span id="quick-selected-vehicle"><?= $quickHasVehicle ? data_text(vehicle_label($selectedQuickVehicle)) : '' ?></span></div>
+                                </div>
+                                <button type="button" class="btn btn-secondary btn-sm" id="quick-clear">Change</button>
+                            </div>
+
+                            <div class="quick-new-fields" id="quick-new-fields"<?= $quickHasVehicle ? ' hidden' : '' ?>>
+                                <div class="quick-new-title">New customer / vehicle</div>
+                                <p class="form-hint">Use these fields only when the search did not find the customer or vehicle.</p>
+                                <div class="form-grid">
+                                    <div class="form-field" id="quick-new-customer-name-field"<?= $quickHasCustomer ? ' hidden' : '' ?>>
+                                        <label for="new_customer_name">New customer name <span class="required">*</span></label>
+                                        <input id="new_customer_name" name="new_customer_name" type="text" maxlength="150" autocomplete="off" value="<?= e($values['new_customer_name']) ?>"<?= isset($errors['new_customer_name']) ? ' class="is-invalid"' : '' ?>>
+                                        <?php if (isset($errors['new_customer_name'])): ?><div class="field-error"><?= e($errors['new_customer_name']) ?></div><?php endif; ?>
+                                    </div>
+                                    <div class="form-field" id="quick-new-customer-phone-field"<?= $quickHasCustomer ? ' hidden' : '' ?>>
+                                        <label for="new_customer_phone">New customer mobile <span class="required">*</span></label>
+                                        <input id="new_customer_phone" name="new_customer_phone" type="tel" maxlength="50" autocomplete="off" value="<?= e($values['new_customer_phone']) ?>"<?= isset($errors['new_customer_phone']) ? ' class="is-invalid"' : '' ?>>
+                                        <?php if (isset($errors['new_customer_phone'])): ?><div class="field-error"><?= e($errors['new_customer_phone']) ?></div><?php endif; ?>
+                                    </div>
+                                    <div class="form-field full" id="quick-new-vehicle-plate-field"<?= $quickHasVehicle ? ' hidden' : '' ?>>
+                                        <label for="new_vehicle_plate">New vehicle plate <span class="required">*</span></label>
+                                        <input id="new_vehicle_plate" name="new_vehicle_plate" type="text" maxlength="30" autocomplete="off" value="<?= e($values['new_vehicle_plate']) ?>"<?= isset($errors['new_vehicle_plate']) ? ' class="is-invalid"' : '' ?>>
+                                        <?php if (isset($errors['new_vehicle_plate'])): ?><div class="field-error"><?= e($errors['new_vehicle_plate']) ?></div><?php endif; ?>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <input type="hidden" name="customer_id" id="quick_customer_id" value="<?= (int) $values['customer_id'] ?>">
+                            <input type="hidden" name="vehicle_id" id="quick_vehicle_id" value="<?= (int) $values['vehicle_id'] ?>">
+                        </div>
+                    <?php endif; ?>
+
                     <div class="form-grid">
+                        <?php if ($isEdit): ?>
                         <div class="form-field">
                             <label for="customer_id">Customer <span class="required">*</span></label>
                             <select id="customer_id" name="customer_id" required<?= isset($errors['customer_id']) ? ' class="is-invalid"' : '' ?>>
@@ -454,6 +640,7 @@ render_header($isEdit ? 'Edit repair order' : 'New repair order', 'orders');
                             <?php if (isset($errors['vehicle_id'])): ?><div class="field-error"><?= e($errors['vehicle_id']) ?></div><?php endif; ?>
                             <div class="form-hint" id="vehicle-hint">The vehicle list follows the selected customer.</div>
                         </div>
+                        <?php endif; ?>
 
                         <div class="form-field">
                             <label for="service_date">Service date <span class="required">*</span></label>
@@ -572,9 +759,8 @@ render_header($isEdit ? 'Edit repair order' : 'New repair order', 'orders');
     <template id="item-row-template">
         <?php $renderItemRow(['item_type' => 'labor', 'description' => '', 'quantity' => '1', 'unit_price' => '']); ?>
     </template>
-<?php endif; ?>
 
-<?php if ($canCreate): ?><script src="/assets/order-form.js?v=<?= e(app_version()) ?>"></script><?php endif; ?>
+<script src="/assets/order-form.js?v=<?= e(app_version()) ?>"></script>
 <?php
 render_footer();
 ?>

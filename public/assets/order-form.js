@@ -102,6 +102,240 @@
         customerSelect.addEventListener('change', filterVehicles);
     }
 
+    /* New-job quick customer/vehicle search. */
+    const quickRoot = document.getElementById('quick-entry');
+    if (quickRoot) {
+        const quickInput = document.getElementById('quick_search');
+        const quickResults = document.getElementById('quick-results');
+        const quickSelected = document.getElementById('quick-selected');
+        const quickSelectedCustomer = document.getElementById('quick-selected-customer');
+        const quickSelectedVehicle = document.getElementById('quick-selected-vehicle');
+        const quickSelectedVehicleRow = document.getElementById('quick-selected-vehicle-row');
+        const quickNewFields = document.getElementById('quick-new-fields');
+        const quickNewNameField = document.getElementById('quick-new-customer-name-field');
+        const quickNewPhoneField = document.getElementById('quick-new-customer-phone-field');
+        const quickNewPlateField = document.getElementById('quick-new-vehicle-plate-field');
+        const quickCustomerId = document.getElementById('quick_customer_id');
+        const quickVehicleId = document.getElementById('quick_vehicle_id');
+        const quickClear = document.getElementById('quick-clear');
+        const basePath = document.querySelector('meta[name="pg-base-path"]')?.content || '';
+
+        let searchTimer = null;
+        let activeRequest = null;
+
+        const showResults = () => {
+            quickResults.hidden = false;
+            quickInput.setAttribute('aria-expanded', 'true');
+        };
+        const hideResults = () => {
+            quickResults.hidden = true;
+            quickInput.setAttribute('aria-expanded', 'false');
+            quickResults.replaceChildren();
+        };
+        const abortActive = () => {
+            if (activeRequest) {
+                activeRequest.abort();
+                activeRequest = null;
+            }
+        };
+        const showMessage = (message) => {
+            quickResults.replaceChildren();
+            const div = document.createElement('div');
+            div.className = 'quick-message';
+            div.textContent = message;
+            quickResults.appendChild(div);
+            showResults();
+        };
+        const options = () => Array.from(quickResults.querySelectorAll('button.quick-option'));
+
+        const setSelection = (customer, vehicle) => {
+            abortActive();
+            const c = customer ? {
+                id: Number(customer.id) || 0,
+                name: String(customer.name || ''),
+                phone: String(customer.phone || ''),
+            } : null;
+            const v = vehicle ? {
+                id: Number(vehicle.id) || 0,
+                label: String(vehicle.label || ''),
+            } : null;
+
+            quickCustomerId.value = c ? String(c.id) : '0';
+            quickVehicleId.value = v ? String(v.id) : '0';
+            quickSelected.hidden = !c;
+            quickSelectedCustomer.textContent = c
+                ? c.name + (c.phone !== '' ? ' · ' + c.phone : '')
+                : '';
+            quickSelectedVehicleRow.hidden = !v;
+            quickSelectedVehicle.textContent = v ? v.label : '';
+
+            if (c) {
+                quickNewNameField.hidden = true;
+                quickNewPhoneField.hidden = true;
+                quickNewPlateField.hidden = !!v;
+                quickNewFields.hidden = !!v;
+            } else {
+                quickNewNameField.hidden = false;
+                quickNewPhoneField.hidden = false;
+                quickNewPlateField.hidden = false;
+                quickNewFields.hidden = false;
+            }
+
+            quickInput.value = '';
+            hideResults();
+        };
+
+        const appendGroup = (group) => {
+            const customer = group.customer || {};
+            const groupEl = document.createElement('div');
+            groupEl.className = 'quick-group';
+
+            const customerButton = document.createElement('button');
+            customerButton.type = 'button';
+            customerButton.className = 'quick-option quick-customer';
+            const customerName = document.createElement('span');
+            customerName.className = 'quick-option-title';
+            customerName.textContent = customer.name || '';
+            customerButton.appendChild(customerName);
+            if (customer.phone) {
+                const customerPhone = document.createElement('span');
+                customerPhone.className = 'quick-option-meta';
+                customerPhone.textContent = customer.phone;
+                customerButton.appendChild(customerPhone);
+            }
+            customerButton.addEventListener('click', () => {
+                setSelection(customer, null);
+                quickInput.focus();
+            });
+            groupEl.appendChild(customerButton);
+
+            const vehicles = Array.isArray(group.vehicles) ? group.vehicles : [];
+            if (!vehicles.length) {
+                const empty = document.createElement('div');
+                empty.className = 'quick-group-note';
+                empty.textContent = text('No vehicles yet — select this customer to add one.', 'No vehicles yet — select this customer to add one.');
+                groupEl.appendChild(empty);
+            }
+            vehicles.forEach((vehicle) => {
+                const vehicleButton = document.createElement('button');
+                vehicleButton.type = 'button';
+                vehicleButton.className = 'quick-option quick-vehicle';
+                const plate = document.createElement('span');
+                plate.className = 'quick-option-title';
+                plate.textContent = vehicle.plate || vehicle.label || '';
+                vehicleButton.appendChild(plate);
+                if (vehicle.name) {
+                    const model = document.createElement('span');
+                    model.className = 'quick-option-meta';
+                    model.textContent = vehicle.name;
+                    vehicleButton.appendChild(model);
+                }
+                vehicleButton.addEventListener('click', () => {
+                    setSelection(customer, vehicle);
+                    quickInput.focus();
+                });
+                groupEl.appendChild(vehicleButton);
+            });
+            if (group.more) {
+                const more = document.createElement('div');
+                more.className = 'quick-group-note';
+                more.textContent = text('More vehicles match. Type more of the plate to narrow the list.', 'More vehicles match. Type more of the plate to narrow the list.');
+                groupEl.appendChild(more);
+            }
+            quickResults.appendChild(groupEl);
+        };
+
+        const renderGroups = (groups) => {
+            quickResults.replaceChildren();
+            if (!groups.length) {
+                showMessage(text('No matching customers or vehicles.', 'No matching customers or vehicles.'));
+                return;
+            }
+            groups.forEach(appendGroup);
+            showResults();
+        };
+
+        const runSearch = (query) => {
+            abortActive();
+            activeRequest = new AbortController();
+            showMessage(text('Searching…', 'Searching…'));
+            fetch(basePath + '/order_quick_search.php?q=' + encodeURIComponent(query), {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+                signal: activeRequest.signal,
+            })
+                .then((response) => {
+                    if (!response.ok) throw new Error('Search failed');
+                    return response.json();
+                })
+                .then((data) => {
+                    if (quickInput.value.trim() !== query) return;
+                    renderGroups(Array.isArray(data.groups) ? data.groups : []);
+                })
+                .catch((error) => {
+                    if (error && error.name === 'AbortError') return;
+                    showMessage(text('Search failed. Try again.', 'Search failed. Try again.'));
+                });
+        };
+
+        quickInput.addEventListener('input', () => {
+            clearTimeout(searchTimer);
+            const query = quickInput.value.trim();
+            if (query === '') {
+                abortActive();
+                hideResults();
+                return;
+            }
+            searchTimer = setTimeout(() => runSearch(query), 180);
+        });
+
+        quickInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                hideResults();
+            } else if (event.key === 'ArrowDown' && !quickResults.hidden) {
+                const list = options();
+                if (list.length) {
+                    event.preventDefault();
+                    list[0].focus();
+                }
+            } else if (event.key === 'Enter' && !quickResults.hidden && options().length) {
+                event.preventDefault();
+            }
+        });
+
+        quickResults.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                hideResults();
+                quickInput.focus();
+                return;
+            }
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+            const list = options();
+            const index = list.indexOf(document.activeElement);
+            if (index < 0) return;
+            event.preventDefault();
+            const next = list[event.key === 'ArrowDown' ? index + 1 : index - 1];
+            if (next) next.focus();
+        });
+
+        quickClear.addEventListener('click', () => {
+            setSelection(null, null);
+            quickInput.focus();
+        });
+        document.addEventListener('click', (event) => {
+            if (!quickRoot.contains(event.target)) hideResults();
+        });
+
+        let initial = { customer: null, vehicle: null };
+        try {
+            initial = JSON.parse(quickRoot.dataset.selected || '{}');
+        } catch (error) {
+            initial = { customer: null, vehicle: null };
+        }
+        setSelection(initial.customer || null, initial.vehicle || null);
+    }
+
     /* Line items and live totals. */
     const updateTotals = () => {
         if (!rowsContainer) return;

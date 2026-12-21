@@ -504,6 +504,42 @@ function vehicle_label(array $vehicle): string
 | Database fetch helpers
 | ---------------------------------------------------------------------- */
 
+function find_customer_by_phone(int $garageId, string $phone): ?array
+{
+    $digits = preg_replace('/\D+/', '', $phone) ?? '';
+    if ($garageId <= 0 || $digits === '') {
+        return null;
+    }
+    $stmt = db()->prepare(
+        "SELECT * FROM customers
+         WHERE garage_id = ? AND REGEXP_REPLACE(phone, '[^0-9]', '') = ?
+         ORDER BY id ASC LIMIT 1"
+    );
+    $stmt->execute([$garageId, $digits]);
+    $row = $stmt->fetch();
+    return $row ?: null;
+}
+
+function find_vehicle_by_plate(int $garageId, int $customerId, string $plate): ?array
+{
+    $plate = trim(preg_replace('/\s+/u', ' ', $plate) ?? '');
+    if ($garageId <= 0 || $customerId <= 0 || $plate === '') {
+        return null;
+    }
+    $compact = preg_replace('/[\s\-]+/u', '', $plate) ?? '';
+    $stmt = db()->prepare(
+        "SELECT * FROM vehicles
+         WHERE garage_id = ? AND customer_id = ? AND (
+             plate_no = ? OR CONCAT(plate_no, ' ', plate_province) = ?
+             OR REPLACE(REPLACE(CONCAT(plate_no, ' ', plate_province), ' ', ''), '-', '') = ?
+         )
+         ORDER BY id ASC LIMIT 1"
+    );
+    $stmt->execute([$garageId, $customerId, $plate, $plate, $compact]);
+    $row = $stmt->fetch();
+    return $row ?: null;
+}
+
 function get_customer(int $id): ?array
 {
     $stmt = db()->prepare('SELECT * FROM customers WHERE id = ? AND garage_id = ?');
