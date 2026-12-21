@@ -162,7 +162,9 @@ a { color: inherit; }
 }
 
 .company-block {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
+    width: fit-content;
+    max-width: 100%;
     min-width: 0;
 }
 
@@ -171,6 +173,7 @@ a { color: inherit; }
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;
+    width: 100%;
     margin-bottom: 10px;
 }
 
@@ -184,8 +187,26 @@ a { color: inherit; }
     background: linear-gradient(145deg, #ffbc43, #f5a623);
     border-radius: calc(var(--company-size) * .42);
 }
-.company-mark.has-logo { padding: 2px; overflow: hidden; background: #fff; border: 1px solid #eef2f7; }
-.company-mark.has-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.company-mark.has-logo {
+    display: block;
+    width: 100%;
+    height: auto;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+}
+.company-mark.has-logo img {
+    display: block;
+    /* The zero intrinsic width keeps the logo from widening the fit-content
+       company block; min-width makes it fill the address block instead. */
+    width: 0;
+    min-width: 100%;
+    height: auto;
+    object-fit: contain;
+    object-position: left center;
+}
 
 .company-name {
     font-size: var(--company-size);
