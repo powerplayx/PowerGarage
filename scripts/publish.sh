@@ -59,7 +59,7 @@ fi
 mkdir -p "$DEST/storage/bills"
 
 # Copy application code. Keep live uploads in $DEST/storage untouched.
-rsync -a --delete \
+rsync -a --delete --checksum \
     --exclude '/storage/' \
     --exclude '/config.example.php' \
     --exclude '/deploy/' \
@@ -96,7 +96,7 @@ for page in "$DEST"/public/admin/*.php; do
 done
 
 # The root entry point and browser assets are real files/directories here.
-rsync -a --delete "$SRC/public/assets/" "$DEST/assets/"
+rsync -a --delete --checksum "$SRC/public/assets/" "$DEST/assets/"
 
 # Permissions: Apache/PHP-FPM must be able to read the code and config. The
 # config file contains database credentials, so keep it group-only.
