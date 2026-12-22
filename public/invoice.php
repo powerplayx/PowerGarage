@@ -14,18 +14,23 @@ $items = get_order_items($id);
 $payments = get_order_payments($id);
 $totals = order_full_totals($order, $items, $payments);
 
+$paperSizes = [
+    'A4' => ['css' => '210mm 297mm', 'margin' => '12mm', 'label' => 'A4 · 210 × 297 mm'],
+    'A5' => ['css' => '148mm 210mm', 'margin' => '8mm', 'label' => 'A5 · 148 × 210 mm'],
+    'B4' => ['css' => '257mm 364mm', 'margin' => '14mm', 'label' => 'B4 · 257 × 364 mm'],
+];
 $paper = strtoupper(query_str('paper'));
-if (!in_array($paper, ['A4', 'B4'], true)) {
+if (!isset($paperSizes[$paper])) {
     $paper = strtoupper(setting('default_paper', 'A4'));
-    if (!in_array($paper, ['A4', 'B4'], true)) {
-        $paper = 'A4';
-    }
+}
+if (!isset($paperSizes[$paper])) {
+    $paper = 'A4';
 }
 $autoPrint = query_str('print') === '1';
 
-$paperCss = $paper === 'B4' ? '257mm 364mm' : '210mm 297mm';
-$paperMargin = $paper === 'B4' ? '14mm' : '12mm';
-$paperLabel = $paper === 'B4' ? 'B4 · 257 × 364 mm' : 'A4 · 210 × 297 mm';
+$paperCss = $paperSizes[$paper]['css'];
+$paperMargin = $paperSizes[$paper]['margin'];
+$paperLabel = $paperSizes[$paper]['label'];
 
 $businessName = setting('business_name', 'PowerGarage');
 $logoUrl = garage_logo_url(tenant_garage_id());
@@ -84,8 +89,9 @@ header('Content-Type: text/html; charset=UTF-8');
     <div class="toolbar-group">
         <a class="toolbar-link" href="<?= e(language_switch_url(current_language() === 'th' ? 'en' : 'th')) ?>" title="<?= e(current_language() === 'th' ? 'Switch to English' : 'Switch to Thai') ?>" aria-label="<?= e(current_language() === 'th' ? 'Switch to English' : 'Switch to Thai') ?>"><?= current_language() === 'th' ? 'EN' : 'ไทย' ?></a>
         <span class="toolbar-paper-label">Paper</span>
-        <a class="paper-option<?= $paper === 'A4' ? ' is-current' : '' ?>" href="/invoice.php?id=<?= $id ?>&paper=A4">A4</a>
-        <a class="paper-option<?= $paper === 'B4' ? ' is-current' : '' ?>" href="/invoice.php?id=<?= $id ?>&paper=B4">B4</a>
+        <?php foreach ($paperSizes as $paperKey => $paperInfo): ?>
+            <a class="paper-option<?= $paper === $paperKey ? ' is-current' : '' ?>" href="/invoice.php?id=<?= $id ?>&paper=<?= e($paperKey) ?>"><?= e($paperKey) ?></a>
+        <?php endforeach; ?>
         <button class="print-button" type="button" onclick="window.print()">Print / Save PDF</button>
     </div>
 </div>

@@ -402,7 +402,7 @@ function render_auth_header(string $title, string $subtitle = '', bool $wide = f
             <ul class="auth-points">
                 <li><?= icon('building', 18) ?><span>Separate records and billing for every garage</span></li>
                 <li><?= icon('users', 18) ?><span>Manager, Technician and Labor access</span></li>
-                <li><?= icon('printer', 18) ?><span>Customer bills on A4 and B4 paper</span></li>
+                <li><?= icon('printer', 18) ?><span>Customer bills on A4, A5 and B4 paper</span></li>
             </ul>
         </div>
         <div class="auth-aside-foot">

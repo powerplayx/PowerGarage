@@ -140,8 +140,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($values['currency_symbol'] === '') {
         $errors['currency_symbol'] = 'Enter a currency symbol, for example ฿ or $.';
     }
-    if (!in_array($values['default_paper'], ['A4', 'B4'], true)) {
-        $errors['default_paper'] = 'Choose A4 or B4.';
+    if (!in_array($values['default_paper'], ['A4', 'A5', 'B4'], true)) {
+        $errors['default_paper'] = 'Choose A4, A5 or B4.';
     }
 
     if ($errors) {
@@ -300,6 +300,7 @@ page_heading('Settings', 'Business details used on every customer bill, along wi
                         <label for="default_paper">Default bill paper</label>
                         <select id="default_paper" name="default_paper">
                             <option value="A4"<?= $values['default_paper'] === 'A4' ? ' selected' : '' ?>>A4 — 210 × 297 mm</option>
+                            <option value="A5"<?= $values['default_paper'] === 'A5' ? ' selected' : '' ?>>A5 — 148 × 210 mm</option>
                             <option value="B4"<?= $values['default_paper'] === 'B4' ? ' selected' : '' ?>>B4 — 257 × 364 mm</option>
                         </select>
                         <?php if (isset($errors['default_paper'])): ?><div class="field-error"><?= e($errors['default_paper']) ?></div><?php endif; ?>
@@ -325,7 +326,7 @@ page_heading('Settings', 'Business details used on every customer bill, along wi
                 <div class="tip-item"><?= icon('file', 16) ?><span>The garage name, address, phone, email and Tax ID are printed in the invoice header.</span></div>
                 <div class="tip-item"><?= icon('receipt', 16) ?><span>Order numbers use the prefix and service date, for example <strong><?= e($values['invoice_prefix'] ?: 'PG') ?>-20261221-001</strong>. Existing numbers do not change.</span></div>
                 <div class="tip-item"><?= icon('banknote', 16) ?><span>The default VAT rate is copied to each new repair order. You can change it on an individual order.</span></div>
-                <div class="tip-item"><?= icon('printer', 16) ?><span>Every bill can be printed on A4 (210 × 297 mm) or B4 (257 × 364 mm), or saved as a PDF.</span></div>
+                <div class="tip-item"><?= icon('printer', 16) ?><span>Every bill can be printed on A4 (210 × 297 mm), A5 (148 × 210 mm) or B4 (257 × 364 mm), or saved as a PDF.</span></div>
                 <div class="tip-item"><?= icon('wrench', 16) ?><span>The invoice footer is suitable for payment terms, warranty information or a thank-you message.</span></div>
                 <div class="tip-item"><?= icon('receipt', 16) ?><span>The invoice footer image can be a payment QR code, thank-you mascot or other artwork. It is printed above the footer message.</span></div>
             </div>

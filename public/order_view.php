@@ -6,6 +6,10 @@ require_tenant_user();
 
 $currentUser = current_user();
 $garageId = tenant_garage_id();
+$defaultPaper = strtoupper(setting('default_paper', 'A4'));
+if (!in_array($defaultPaper, ['A4', 'A5', 'B4'], true)) {
+    $defaultPaper = 'A4';
+}
 $canManageOrder = can_manage_operations();
 $canManagePayments = can_manage_payments();
 $canDeleteRecords = can_delete_records();
@@ -312,9 +316,10 @@ render_header('Repair order ' . $order['order_no'], 'orders');
     <aside class="order-aside">
         <div class="print-panel">
             <div class="print-panel-title"><?= icon('printer', 14) ?> Customer bill</div>
-            <a class="btn btn-light" href="/invoice.php?id=<?= $id ?>&paper=A4" target="_blank" rel="noopener"><?= icon('file', 16) ?> A4</a>
-            <a class="btn" href="/invoice.php?id=<?= $id ?>&paper=B4" target="_blank" rel="noopener"><?= icon('file', 16) ?> B4</a>
-            <div class="small" style="width:100%; color:#aebed2;">A4: 210 × 297 mm · B4: 257 × 364 mm</div>
+            <a class="btn<?= $defaultPaper === 'A4' ? ' btn-light' : '' ?>" href="/invoice.php?id=<?= $id ?>&paper=A4" target="_blank" rel="noopener"><?= icon('file', 16) ?> A4</a>
+            <a class="btn<?= $defaultPaper === 'A5' ? ' btn-light' : '' ?>" href="/invoice.php?id=<?= $id ?>&paper=A5" target="_blank" rel="noopener"><?= icon('file', 16) ?> A5</a>
+            <a class="btn<?= $defaultPaper === 'B4' ? ' btn-light' : '' ?>" href="/invoice.php?id=<?= $id ?>&paper=B4" target="_blank" rel="noopener"><?= icon('file', 16) ?> B4</a>
+            <div class="small" style="width:100%; color:#aebed2;">A4: 210 × 297 mm · A5: 148 × 210 mm · B4: 257 × 364 mm</div>
         </div>
 
         <div class="card totals-panel">
