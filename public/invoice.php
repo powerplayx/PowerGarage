@@ -71,7 +71,9 @@ header('Content-Type: text/html; charset=UTF-8');
     <link rel="stylesheet" href="/assets/invoice.css?v=<?= e(app_version()) ?>">
     <style>
         @page {
+            <?php if ($paperCss !== ''): ?>
             size: <?= e($paperCss) ?>;
+            <?php endif; ?>
             margin: <?= e($paperMargin) ?>;
         }
     </style>
@@ -92,7 +94,7 @@ header('Content-Type: text/html; charset=UTF-8');
     </div>
 </div>
 <?php if ($paper === 'THERMAL'): ?>
-<div class="thermal-print-hint no-print">80mm thermal print: in the print dialog choose the 80mm printer, Paper Size 80 × 297 mm (or your 80mm roll), and 100% scale.</div>
+<div class="thermal-print-hint no-print">80mm thermal print: in the print dialog choose the 80mm printer and its 80mm roll paper (often 72 × 3276 mm), set 100% scale, and set the driver to cut at end of document.</div>
 <?php endif; ?>
 
 <div class="preview-wrap">

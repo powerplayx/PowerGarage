@@ -42,6 +42,7 @@ return array (
   '8+ characters with a letter and a number. Leave blank to keep the current password.' => '8 ตัวอักษรขึ้นไป โดยมีตัวอักษรและตัวเลขอย่างน้อยอย่างละ 1 ตัว เว้นว่างหากไม่ต้องการเปลี่ยนรหัสผ่าน',
   '80mm Thermal' => 'กระดาษความร้อน 80 มม.',
   '80mm Thermal — thermal roll' => 'กระดาษความร้อน 80 มม. — ม้วนกระดาษความร้อน',
+  '80mm thermal print: in the print dialog choose the 80mm printer and its 80mm roll paper (often 72 × 3276 mm), set 100% scale, and set the driver to cut at end of document.' => 'พิมพ์ความร้อน 80 มม.: ในหน้าต่างพิมพ์ เลือกเครื่องพิมพ์ 80 มม. และกระดาษม้วน 80 มม. ของเครื่องพิมพ์ (มักเป็น 72 × 3276 มม.) ตั้งค่ามาตราส่วน 100% และตั้งค่าไดรเวอร์ให้ตัดเมื่อจบเอกสาร',
   '80mm thermal print: in the print dialog choose the 80mm printer, Paper Size 80 × 297 mm (or your 80mm roll), and 100% scale.' => 'พิมพ์ความร้อน 80 มม.: ในหน้าต่างพิมพ์ เลือกเครื่องพิมพ์ 80 มม. ขนาดกระดาษ 80 × 297 มม. (หรือม้วน 80 มม. ของเครื่องพิมพ์) และมาตราส่วน 100%',
   '80mm thermal roll' => 'ม้วนกระดาษความร้อน 80 มม.',
   ': choose Labour or Part.' => ': เลือกค่าแรงหรืออะไหล่',
