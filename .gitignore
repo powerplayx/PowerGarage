@@ -4,8 +4,9 @@
 # Local backups and runtime data are not source code.
 /storage/backups/
 
-# Uploaded subscription bills and garage logos are runtime data, not source code.
+# Uploaded subscription bills, garage logos and invoice footer images are runtime data, not source code.
 /storage/logos/
+/storage/footer_images/
 /storage/bills/*
 !/storage/bills/.gitkeep
 

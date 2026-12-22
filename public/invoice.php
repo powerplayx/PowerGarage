@@ -29,6 +29,7 @@ $paperLabel = $paper === 'B4' ? 'B4 · 257 × 364 mm' : 'A4 · 210 × 297 mm';
 
 $businessName = setting('business_name', 'PowerGarage');
 $logoUrl = garage_logo_url(tenant_garage_id());
+$footerImageUrl = garage_footer_image_url(tenant_garage_id());
 $businessAddress = setting('business_address', '');
 $businessPhone = setting('business_phone', '');
 $businessEmail = setting('business_email', '');
@@ -236,6 +237,12 @@ header('Content-Type: text/html; charset=UTF-8');
                 </div>
             </div>
         </div>
+
+        <?php if ($footerImageUrl !== ''): ?>
+            <div class="invoice-footer-image">
+                <img src="<?= e($footerImageUrl) ?>" alt="">
+            </div>
+        <?php endif; ?>
 
         <?php if ($invoiceFooter !== ''): ?>
             <div class="invoice-footer"><?= nl2br(e($invoiceFooter)) ?></div>

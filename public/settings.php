@@ -78,6 +78,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('/settings.php');
     }
 
+    if ($action === 'upload_footer_image') {
+        $garageId = tenant_garage_id();
+        $footerUpload = store_garage_footer_image_upload($_FILES['footer_image'] ?? [], $garageId);
+        if (!$footerUpload['ok']) {
+            flash('error', $footerUpload['error']);
+            redirect('/settings.php');
+        }
+
+        $oldFooterImage = setting('invoice_footer_image', '', $garageId);
+        try {
+            $pdo = db();
+            $pdo->beginTransaction();
+            save_setting('invoice_footer_image', $footerUpload['file_path'], $garageId);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            delete_garage_footer_image_file($footerUpload['file_path']);
+            throw $e;
+        }
+        if ($oldFooterImage !== '') {
+            delete_garage_footer_image_file($oldFooterImage);
+        }
+        flash('success', 'Invoice footer image updated.');
+        redirect('/settings.php');
+    }
+
+    if ($action === 'remove_footer_image') {
+        $garageId = tenant_garage_id();
+        $oldFooterImage = setting('invoice_footer_image', '', $garageId);
+        if ($oldFooterImage === '') {
+            flash('info', 'No invoice footer image is currently set.');
+            redirect('/settings.php');
+        }
+        save_setting('invoice_footer_image', '', $garageId);
+        delete_garage_footer_image_file($oldFooterImage);
+        flash('success', 'Invoice footer image removed.');
+        redirect('/settings.php');
+    }
+
     foreach ($keys as $key) {
         $values[$key] = clean_text(post_str($key), $key === 'business_address' || $key === 'invoice_footer' ? 1500 : 150);
     }
@@ -127,6 +168,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $logoUrl = garage_logo_url(tenant_garage_id());
+$footerImageUrl = garage_footer_image_url(tenant_garage_id());
 
 render_header('Settings', 'settings');
 page_heading('Settings', 'Business details used on every customer bill, along with invoice numbering and VAT defaults.');
@@ -159,6 +201,40 @@ page_heading('Settings', 'Business details used on every customer bill, along wi
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="remove_logo">
                         <button class="btn btn-danger btn-sm" type="submit"><?= icon('trash', 15) ?> Remove logo</button>
+                    </form>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card card-body logo-settings-card">
+    <div class="logo-settings-layout">
+        <div class="logo-preview footer-image-preview">
+            <?php if ($footerImageUrl !== ''): ?>
+                <img src="<?= e($footerImageUrl) ?>" alt="Current invoice footer image">
+            <?php else: ?>
+                <span class="logo-preview-empty"><?= icon('receipt', 28) ?><span>No footer image uploaded</span></span>
+            <?php endif; ?>
+        </div>
+        <div class="logo-settings-main">
+            <h3>Invoice footer image</h3>
+            <p class="form-hint">Shown at the bottom of customer bills, for example a payment QR code or a thank-you image. Use a JPG, PNG or WebP image up to 2 MB and 5000 × 5000 pixels.</p>
+            <div class="logo-settings-actions">
+                <form class="logo-upload-form" method="post" action="/settings.php" enctype="multipart/form-data">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="upload_footer_image">
+                    <div class="form-field">
+                        <label for="footer_image_file">Footer image file</label>
+                        <input id="footer_image_file" name="footer_image" type="file" accept="image/jpeg,image/png,image/webp" required>
+                    </div>
+                    <button class="btn btn-primary btn-sm" type="submit"><?= icon('upload', 15) ?> Upload footer image</button>
+                </form>
+                <?php if ($footerImageUrl !== ''): ?>
+                    <form class="logo-remove-form" method="post" action="/settings.php" data-confirm="Remove this invoice footer image?">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="remove_footer_image">
+                        <button class="btn btn-danger btn-sm" type="submit"><?= icon('trash', 15) ?> Remove footer image</button>
                     </form>
                 <?php endif; ?>
             </div>
@@ -251,6 +327,7 @@ page_heading('Settings', 'Business details used on every customer bill, along wi
                 <div class="tip-item"><?= icon('banknote', 16) ?><span>The default VAT rate is copied to each new repair order. You can change it on an individual order.</span></div>
                 <div class="tip-item"><?= icon('printer', 16) ?><span>Every bill can be printed on A4 (210 × 297 mm) or B4 (257 × 364 mm), or saved as a PDF.</span></div>
                 <div class="tip-item"><?= icon('wrench', 16) ?><span>The invoice footer is suitable for payment terms, warranty information or a thank-you message.</span></div>
+                <div class="tip-item"><?= icon('receipt', 16) ?><span>The invoice footer image can be a payment QR code, thank-you mascot or other artwork. It is printed above the footer message.</span></div>
             </div>
         </div>
 
