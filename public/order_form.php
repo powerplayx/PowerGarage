@@ -537,7 +537,7 @@ render_header($isEdit ? 'Edit repair order' : 'New repair order', 'orders');
 <a class="back-link" href="<?= e($isEdit ? '/order_view.php?id=' . $id : '/orders.php') ?>"><?= icon('arrow-left', 15) ?> Back to <?= $isEdit ? 'repair order' : 'repair orders' ?></a>
 <?php page_heading(
     $isEdit ? 'Edit repair order ' . data_marker($order['order_no']) : 'New repair order',
-    $isEdit ? 'Update the job details, parts, labour and charges.' : 'Record the customer, vehicle, mechanic and all parts and labour for this job. The bill can be printed in A4, A5 or B4.'
+    $isEdit ? 'Update the job details, parts, labour and charges.' : 'Record the customer, vehicle, mechanic and all parts and labour for this job. The bill can be printed in A4, A5 or 80mm thermal.'
 ); ?>
 
     <form id="order-form" class="order-form-grid" method="post" action="/order_form.php<?= $isEdit ? '?id=' . $id : '' ?>"

@@ -1,6 +1,6 @@
 # PowerGarage
 
-A multi-garage PHP + MariaDB workshop management application for car garages. Each garage keeps its own customers, vehicles, repair orders, payments, staff and settings. Garage managers self-register, verify their email, create Technician and Labor accounts, and print customer bills on A4, A5 or B4 paper. A platform administrator reviews every garage, tracks its expiry date, attaches the subscription bill that confirms the expiry, and receives an email when a new garage is verified.
+A multi-garage PHP + MariaDB workshop management application for car garages. Each garage keeps its own customers, vehicles, repair orders, payments, staff and settings. Garage managers self-register, verify their email, create Technician and Labor accounts, and print customer bills on A4, A5 or 80mm thermal paper. A platform administrator reviews every garage, tracks its expiry date, attaches the subscription bill that confirms the expiry, and receives an email when a new garage is verified.
 
 - **Server:** PHP 8.5 (no framework, no Composer packages, no build step)
 - **Database:** MariaDB at `localhost` — database `PowerGarage`, user `deck`, password `0000`
@@ -9,7 +9,7 @@ A multi-garage PHP + MariaDB workshop management application for car garages. Ea
 - **Published directory:** `/home/deck/Documents/www/powerplayx.com/PowerGarage/`
 - **Published URL on this server:** <http://127.0.0.1/PowerGarage/>
 - **Public site URL:** <https://powerplayx.com/PowerGarage/>
-- **Version:** v0.66 (build 16)
+- **Version:** v0.67 (build 17)
 - **Currency:** Thai baht (฿) by default, configurable per garage
 
 ## Initial accounts
@@ -48,7 +48,7 @@ Garage workflow:
 - **Parts and labour** — any number of line items with type, description, quantity and unit price. Quantities may be decimal (for example 4.5 litres of oil).
 - **Payments** — full or partial payments by cash, bank transfer, card or other method, with date, reference and note. Overpayment and future payment dates are rejected. Removing a payment brings the balance back.
 - **Billing** — subtotal, discount, VAT rate and total are calculated automatically. Each order stores its own VAT rate. Editing a paid order cannot lower the total below payments already received.
-- **A4, A5 and B4 printing** — every repair order can be printed on A4 (210 × 297 mm), A5 (148 × 210 mm) or B4 (257 × 364 mm), or saved as a PDF.
+- **A4, A5 and 80mm thermal printing** — every repair order can be printed on A4 (210 × 297 mm), A5 (148 × 210 mm) or an 80mm thermal receipt roll, or saved as a PDF.
 - **Garage logo** — the manager (or an administrator in that workspace) uploads a JPG, PNG or WebP logo (up to 2 MB) in Settings; it appears in the sidebar and on customer bills and can be replaced or removed.
 - **Invoice footer image** — upload a JPG, PNG or WebP image (up to 2 MB) in Settings; it prints above the footer message on customer bills, for example a payment QR code or thank-you mascot.
 - **Search** — search customer name, mobile phone, email, address, notes, car plate, province, make, model, VIN, order number, complaint, diagnosis and mechanic. Mobile numbers and plates match with or without spaces/dashes.
@@ -320,19 +320,21 @@ mariadb -u deck -p0000 PowerGarage < ~/powergarage-backup-YYYY-MM-DD.sql
 
 Use the moon/sun button in the top bar (or **Account → Appearance**) to switch between light and dark. The selection is stored in a browser cookie and `localStorage`, so it follows you across the sign-in page, the garage workspace and the administrator console. If no choice has been stored yet, the app follows the operating system's light/dark preference. Technician and Labor accounts see the same theme control.
 
-Invoices are deliberately excluded from the theme and always print on white A4, A5 or B4 paper.
+Invoices are deliberately excluded from the theme and always print on white A4, A5 or 80mm thermal paper.
 
-## Printing A4, A5 and B4 bills
+## Printing A4, A5 and 80mm thermal bills
 
 On a repair order page, the **Customer bill** panel has three buttons:
 
 - **A4** — 210 × 297 mm
 - **A5** — 148 × 210 mm
-- **B4** — 257 × 364 mm (JIS B4, commonly used for Thai paperwork)
+- **80mm** — 80mm thermal receipt roll
+
+The 80mm layout is a narrow single-column receipt with compact type, a reduced item table, and a page height that follows the content for continuous roll printers. The former B4 option and any old B4 default are mapped to the 80mm thermal layout.
 
 The garage's default paper button is highlighted. The preview has a **Print / Save PDF** button. In the browser print dialog:
 
-1. Select the matching paper size (A4, A5 or B4).
+1. Select the matching paper size (A4, A5 or 80mm thermal roll).
 2. Use **Default** margins and **100%** (or Default) scale.
 3. Enable **Background graphics** so the table header and colour accents print.
 4. Print, or choose **Save as PDF**.
@@ -341,8 +343,8 @@ The matching `@page` size and margins are included in the bill. Useful URLs:
 
 - `/invoice.php?id=1&paper=A4`
 - `/invoice.php?id=1&paper=A5`
-- `/invoice.php?id=1&paper=B4`
-- `/invoice.php?id=1&paper=A5&print=1` — opens the print dialog automatically
+- `/invoice.php?id=1&paper=THERMAL`
+- `/invoice.php?id=1&paper=THERMAL&print=1` — opens the print dialog automatically
 
 The default bill paper is set per garage in **Settings**. Print buttons are available to garage staff and managers; customers' bills remain scoped to the signed-in garage.
 
@@ -448,7 +450,7 @@ PowerGarage/
 │   ├── orders.php          Day-grouped repair orders
 │   ├── order_form.php      Create/edit repair order with line items
 │   ├── order_view.php      Order detail, payments, status, work notes
-│   ├── invoice.php         A4/A5/B4 printable bill
+│   ├── invoice.php         A4/A5/80mm thermal printable bill
 │   ├── garage_logo.php     Authorised garage logo image handler
 │   ├── garage_footer_image.php  Authorised invoice footer image handler
 │   ├── customers.php       Customer list and search
@@ -502,7 +504,7 @@ PowerGarage/
 - **Port already in use** — run with another port, e.g. `PG_PORT=8099 ./run.sh`, and open `http://127.0.0.1:8099`.
 - **Garage details are missing from a bill** — fill in Settings and save. Bills are generated live from the garage's settings.
 - **Bill prints without colours** — enable Background graphics in the print dialog.
-- **Bill does not fit the paper** — select A4, A5 or B4 for the matching bill button, use 100% scale and no extra margins.
+- **Bill does not fit the paper** — select A4, A5 or 80mm thermal for the matching bill button, use 100% scale and no extra margins.
 - **Uploading a bill fails** — use a PDF, JPG, PNG or WebP up to 5 MB. The storage folder must be writable by the web-server user; `run.sh` raises PHP's upload limits.
 - **Large order archive** — repair-order, customer, vehicle, search and repair-history lists show 100 records per page, so the imported NES history no longer renders all orders at once. PHP still has 512 MB (`run.sh` and the published `.user.ini`) for imports and aggregate dashboard queries.
 - **Uploading a logo fails** — use a JPG, PNG or WebP image up to 2 MB and no larger than 5000 × 5000 pixels. The storage folder must be writable by the web-server user.

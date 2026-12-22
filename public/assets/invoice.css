@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PowerGarage — A4 / A5 / B4 printable invoice
+   PowerGarage — A4 / A5 / 80mm thermal printable invoice
    ========================================================================== */
 
 *,
@@ -47,15 +47,15 @@ a { color: inherit; }
     --th-size: 7px;
 }
 
-.paper-b4 {
-    --base-size: 14px;
-    --pad-size: 14mm;
-    --company-size: 27px;
-    --title-size: 36px;
-    --meta-size: 12.5px;
-    --detail-size: 13px;
-    --table-size: 13px;
-    --th-size: 10px;
+.paper-thermal {
+    --base-size: 9px;
+    --pad-size: 3mm;
+    --company-size: 14px;
+    --title-size: 18px;
+    --meta-size: 8px;
+    --detail-size: 8.4px;
+    --table-size: 8.4px;
+    --th-size: 6.5px;
 }
 
 /* Toolbar (screen only) */
@@ -163,9 +163,9 @@ a { color: inherit; }
     min-height: 210mm;
 }
 
-.paper-b4 .sheet {
-    width: 257mm;
-    min-height: 364mm;
+.paper-thermal .sheet {
+    width: 80mm;
+    min-height: 0;
 }
 
 /* A5 uses tighter spacing so the full bill remains readable on a half-A4 sheet. */
@@ -189,6 +189,52 @@ a { color: inherit; }
 .paper-a5 .invoice-footer-image { margin-top: calc(var(--base-size) * 1.0); }
 .paper-a5 .invoice-footer-image img { max-height: calc(var(--base-size) * 9); }
 .paper-a5 .invoice-bottom-note { margin-top: calc(var(--base-size) * 1.2); padding-top: 6px; }
+
+/* Narrow 80mm thermal receipt */
+.paper-thermal .invoice-header { flex-direction: column; align-items: center; gap: 7px; padding-bottom: 7px; text-align: center; }
+.paper-thermal .company-block { width: 100%; max-width: 100%; }
+.paper-thermal .company-brand { width: 100%; align-items: center; gap: 5px; margin-bottom: 5px; }
+.paper-thermal .company-mark.has-logo img { max-height: 70px; object-position: center; }
+.paper-thermal .company-details { text-align: center; }
+.paper-thermal .company-contact { justify-content: center; }
+.paper-thermal .invoice-title-block { flex: none; width: 100%; text-align: center; }
+.paper-thermal .invoice-kicker { display: none; }
+.paper-thermal .invoice-title { margin: 0 0 4px; font-size: var(--title-size); letter-spacing: .1em; }
+.paper-thermal .invoice-meta { margin: 0; }
+.paper-thermal .bill-grid { grid-template-columns: 1fr; gap: 6px; margin: 8px 0; }
+.paper-thermal .bill-box { padding: 0; background: transparent; border: 0; border-radius: 0; }
+.paper-thermal .bill-box + .bill-box { padding-top: 6px; border-top: 1px dashed #cbd6e3; }
+.paper-thermal .bill-name { font-size: calc(var(--base-size) * 1.15); }
+.paper-thermal .bill-plate { padding: 2px 6px; font-size: calc(var(--base-size) * 1.05); }
+.paper-thermal .bill-lines { margin-top: 2px; font-size: var(--base-size); line-height: 1.35; }
+.paper-thermal .bill-label { min-width: 42px; font-size: calc(var(--base-size) * .78); }
+.paper-thermal .bill-address { margin-top: 2px; }
+.paper-thermal .invoice-table { font-size: var(--table-size); }
+.paper-thermal .invoice-table th { padding: 3px 2px; letter-spacing: 0; }
+.paper-thermal .invoice-table td { padding: 3px 2px; }
+.paper-thermal .invoice-table .col-no,
+.paper-thermal .invoice-table .col-type { display: none; }
+.paper-thermal .invoice-table .col-qty { width: 24px; }
+.paper-thermal .invoice-table .col-price { width: 54px; }
+.paper-thermal .invoice-table .col-amount { width: 60px; }
+.paper-thermal .invoice-bottom { flex-direction: column; gap: 6px; margin-top: 6px; }
+.paper-thermal .payment-panel { order: 2; width: 100%; }
+.paper-thermal .payment-table { font-size: calc(var(--base-size) * .86); }
+.paper-thermal .payment-table th { padding: 2px 3px 3px 0; }
+.paper-thermal .payment-table td { padding: 3px 3px 3px 0; }
+.paper-thermal .payment-note { padding: 5px 7px; font-size: calc(var(--base-size) * .9); }
+.paper-thermal .totals-block { order: 1; flex: none; width: 100%; padding: 0 0 5px; border-left: 0; border-bottom: 1px dashed #cbd6e3; }
+.paper-thermal .total-line { padding: 2px 0; }
+.paper-thermal .total-grand { margin-top: 2px; padding-top: 4px; }
+.paper-thermal .total-balance { margin-top: 4px; padding: 5px 7px; }
+.paper-thermal .invoice-footer-image { margin-top: 8px; padding: 0; }
+.paper-thermal .invoice-footer-image img { max-width: 70%; max-height: 90px; }
+.paper-thermal .invoice-footer-image + .invoice-footer { margin-top: 6px; }
+.paper-thermal .invoice-footer { margin-top: 8px; padding: 6px 8px; font-size: calc(var(--base-size) * .9); }
+.paper-thermal .signature-grid { grid-template-columns: 1fr; gap: 10px; margin-top: 12px; padding: 0; }
+.paper-thermal .signature-line { height: 22px; }
+.paper-thermal .signature-label { margin-top: 3px; font-size: calc(var(--base-size) * .8); }
+.paper-thermal .invoice-bottom-note { margin-top: 10px; padding-top: 6px; font-size: calc(var(--base-size) * .75); }
 
 /* Header */
 .invoice-header {

@@ -137,6 +137,50 @@ function pagination_url(string $path, array $query, string $pageKey, int $page):
 }
 
 /**
+ * Paper layouts offered for printed bills.
+ *
+ * @return array<string, array{css:string,margin:string,label:string,choice:string,button:string}>
+ */
+function print_paper_options(): array
+{
+    return [
+        'A4' => [
+            'css' => '210mm 297mm',
+            'margin' => '12mm',
+            'label' => 'A4 · 210 × 297 mm',
+            'choice' => 'A4 — 210 × 297 mm',
+            'button' => 'A4',
+        ],
+        'A5' => [
+            'css' => '148mm 210mm',
+            'margin' => '8mm',
+            'label' => 'A5 · 148 × 210 mm',
+            'choice' => 'A5 — 148 × 210 mm',
+            'button' => 'A5',
+        ],
+        'THERMAL' => [
+            'css' => '80mm 297mm',
+            'margin' => '3mm',
+            'label' => '80mm Thermal',
+            'choice' => '80mm Thermal — thermal roll',
+            'button' => '80mm',
+        ],
+    ];
+}
+
+/**
+ * Normalize a paper key and keep the retired B4 option as a thermal alias.
+ */
+function normalize_print_paper(string $paper): string
+{
+    $paper = strtoupper(trim($paper));
+    if (in_array($paper, ['B4', '80MM', '80', 'THERMAL'], true)) {
+        return 'THERMAL';
+    }
+    return isset(print_paper_options()[$paper]) ? $paper : '';
+}
+
+/**
  * Page numbers to show, with null representing an ellipsis.
  *
  * @return array<int, int|null>

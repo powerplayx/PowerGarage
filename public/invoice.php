@@ -14,16 +14,12 @@ $items = get_order_items($id);
 $payments = get_order_payments($id);
 $totals = order_full_totals($order, $items, $payments);
 
-$paperSizes = [
-    'A4' => ['css' => '210mm 297mm', 'margin' => '12mm', 'label' => 'A4 · 210 × 297 mm'],
-    'A5' => ['css' => '148mm 210mm', 'margin' => '8mm', 'label' => 'A5 · 148 × 210 mm'],
-    'B4' => ['css' => '257mm 364mm', 'margin' => '14mm', 'label' => 'B4 · 257 × 364 mm'],
-];
-$paper = strtoupper(query_str('paper'));
-if (!isset($paperSizes[$paper])) {
-    $paper = strtoupper(setting('default_paper', 'A4'));
+$paperSizes = print_paper_options();
+$paper = normalize_print_paper(query_str('paper'));
+if ($paper === '') {
+    $paper = normalize_print_paper(setting('default_paper', 'A4'));
 }
-if (!isset($paperSizes[$paper])) {
+if ($paper === '') {
     $paper = 'A4';
 }
 $autoPrint = query_str('print') === '1';
@@ -79,6 +75,9 @@ header('Content-Type: text/html; charset=UTF-8');
             margin: <?= e($paperMargin) ?>;
         }
     </style>
+    <?php if ($paper === 'THERMAL'): ?>
+        <style id="thermal-page-style">@page { size: <?= e($paperCss) ?>; margin: <?= e($paperMargin) ?>; }</style>
+    <?php endif; ?>
 </head>
 <body class="paper-<?= e(strtolower($paper)) ?>">
 <div class="preview-toolbar no-print">
@@ -90,7 +89,7 @@ header('Content-Type: text/html; charset=UTF-8');
         <a class="toolbar-link" href="<?= e(language_switch_url(current_language() === 'th' ? 'en' : 'th')) ?>" title="<?= e(current_language() === 'th' ? 'Switch to English' : 'Switch to Thai') ?>" aria-label="<?= e(current_language() === 'th' ? 'Switch to English' : 'Switch to Thai') ?>"><?= current_language() === 'th' ? 'EN' : 'ไทย' ?></a>
         <span class="toolbar-paper-label">Paper</span>
         <?php foreach ($paperSizes as $paperKey => $paperInfo): ?>
-            <a class="paper-option<?= $paper === $paperKey ? ' is-current' : '' ?>" href="/invoice.php?id=<?= $id ?>&paper=<?= e($paperKey) ?>"><?= e($paperKey) ?></a>
+            <a class="paper-option<?= $paper === $paperKey ? ' is-current' : '' ?>" href="/invoice.php?id=<?= $id ?>&paper=<?= e($paperKey) ?>"><?= e($paperInfo['button']) ?></a>
         <?php endforeach; ?>
         <button class="print-button" type="button" onclick="window.print()">Print / Save PDF</button>
     </div>
@@ -270,6 +269,29 @@ header('Content-Type: text/html; charset=UTF-8');
         </div>
     </article>
 </div>
+
+<?php if ($paper === 'THERMAL'): ?>
+<script>
+    (function () {
+        var pageStyle = document.getElementById('thermal-page-style');
+        var sheet = document.querySelector('.sheet');
+        if (!pageStyle || !sheet) return;
+        function updateThermalPage() {
+            var heightPx = sheet.getBoundingClientRect().height;
+            if (heightPx <= 0) return;
+            var heightMm = Math.ceil(heightPx * 25.4 / 96) + 1;
+            pageStyle.textContent = '@page { size: 80mm ' + heightMm + 'mm; margin: <?= e($paperMargin) ?>; }';
+        }
+        window.addEventListener('load', updateThermalPage);
+        window.addEventListener('beforeprint', updateThermalPage);
+        window.addEventListener('resize', updateThermalPage);
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(updateThermalPage);
+        }
+        if (document.readyState === 'complete') updateThermalPage();
+    })();
+</script>
+<?php endif; ?>
 
 <?php if ($autoPrint): ?>
 <script>
