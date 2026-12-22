@@ -9,7 +9,7 @@ A multi-garage PHP + MariaDB workshop management application for car garages. Ea
 - **Published directory:** `/home/deck/Documents/www/powerplayx.com/PowerGarage/`
 - **Published URL on this server:** <http://127.0.0.1/PowerGarage/>
 - **Public site URL:** <https://powerplayx.com/PowerGarage/>
-- **Version:** v0.63 (build 13)
+- **Version:** v0.64 (build 14)
 - **Currency:** Thai baht (฿) by default, configurable per garage
 
 ## Initial accounts
@@ -34,6 +34,7 @@ Multi-garage platform:
 - **Administrator notification** — once the manager confirms the email, an email is sent to the platform administrator(s) with the new garage details and its trial expiry date.
 - **Administrator console** — summary counts and a per-garage table with manager, status, verified date, expiry date, team size and job count.
 - **Administrator workspace** — administrators can open any garage from the console and use that garage's full workshop menu, then switch to another garage.
+- **Manager account recovery** — administrators can set a new manager password and lower the manager role to Technician or Labor without knowing the current password, from the garage page or the workspace Team page.
 - **Subscription tracking** — expiry status is derived from the confirmed expiry date: Pending verification, Active, Expiring soon, Expired or No expiry set.
 - **Bill attachments** — the administrator uploads a PDF/JPG/PNG/WebP subscription bill with the expiry date it confirms. The uploaded file is stored privately under `storage/bills/` and can be downloaded by administrators and that garage's manager.
 - **Expired garage lock** — an expired garage's manager is sent to the Billing page, while staff see an access-paused page. A new bill with a future expiry date restores access automatically.
@@ -66,6 +67,7 @@ Garage workflow:
 | Billing and expiry | Yes (selected garage) | Yes | — | — |
 | Settings | Yes (selected garage) | Yes | — | — |
 | Create/edit Technician and Labor accounts | Yes (selected garage) | Yes | — | — |
+| Reset manager password / lower manager role | Yes | — | — | — |
 | Customers and vehicles: create/edit | Yes | Yes | Yes | — |
 | Customers and vehicles: view | Yes | Yes | Yes | Yes |
 | Repair orders and line items: create/edit | Yes | Yes | Yes | — |
@@ -77,7 +79,7 @@ Garage workflow:
 | View/print bills | Yes | Yes | Yes | Yes |
 | Download subscription bills | Yes | Yes (own garage) | — | — |
 
-Administrators can open any garage with **Admin → Garages → Open** and work inside its complete workshop menu with full access, then switch to another garage. They bypass the expired-garage lock in that workspace so they can repair subscription data. A garage has one manager account, created during registration. Managers create Technician and Labor accounts from **Team**.
+Administrators can open any garage with **Admin → Garages → Open** and work inside its complete workshop menu with full access, then switch to another garage. They bypass the expired-garage lock in that workspace so they can repair subscription data. A garage has one manager account, created during registration. Managers create Technician and Labor accounts from **Team**. Administrators can reset the manager password or lower the manager role to Technician or Labor from **Admin → Garages → Manage manager account** (also linked from Team). No old password is required; lowering the role leaves the garage without a manager account, while the administrator retains workspace access.
 
 ## Registration and email verification
 
@@ -460,6 +462,7 @@ PowerGarage/
 │   └── admin/
 │       ├── index.php       All garages, summary and expiry
 │       ├── garage.php      Garage detail, bill upload, history
+│       ├── manager.php     Reset manager password / lower manager role
 │       ├── emails.php      Administrator email log
 │       └── workspace.php   Select a garage workspace for the administrator
 ├── deploy/

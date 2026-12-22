@@ -20,10 +20,14 @@ $technicianCount = count(array_filter($team, static fn (array $member): bool => 
 $laborCount = count(array_filter($team, static fn (array $member): bool => $member['role'] === 'labor'));
 
 render_header('Team', 'team');
+$teamActions = '<a class="btn btn-primary" href="/user_form.php">' . icon('user-plus', 17) . ' Add team member</a>';
+if (is_admin()) {
+    $teamActions .= '<a class="btn btn-secondary" href="/admin/manager.php?id=' . (int) $garageId . '">' . icon('key', 17) . ' Manage manager account</a>';
+}
 page_heading(
     'Team',
     'Create and manage Technician and Labor accounts for ' . data_marker($garage['name']) . '.',
-    '<a class="btn btn-primary" href="/user_form.php">' . icon('user-plus', 17) . ' Add team member</a>'
+    $teamActions
 );
 ?>
 

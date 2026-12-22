@@ -262,6 +262,7 @@ render_admin_header(data_marker($garage['name']), 'admin');
                 <div class="form-hint" style="margin-top: 12px;">
                     Email <?= !empty($manager['email_verified_at']) ? '<span class="badge badge-green">Verified</span>' : '<span class="badge badge-amber">Pending</span>' ?><?= (int) $manager['is_active'] ? '' : ' · <span class="badge badge-neutral">Inactive</span>' ?>
                 </div>
+                <a class="btn btn-secondary btn-sm" style="margin-top: 12px;" href="/admin/manager.php?id=<?= $garageId ?>"><?= icon('key', 15) ?> Manage manager account</a>
             <?php else: ?>
                 <p class="muted small">No manager account is linked to this garage.</p>
             <?php endif; ?>
