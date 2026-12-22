@@ -9,7 +9,7 @@ A multi-garage PHP + MariaDB workshop management application for car garages. Ea
 - **Published directory:** `/home/deck/Documents/www/powerplayx.com/PowerGarage/`
 - **Published URL on this server:** <http://127.0.0.1/PowerGarage/>
 - **Public site URL:** <https://powerplayx.com/PowerGarage/>
-- **Version:** v0.67 (build 17)
+- **Version:** v0.68 (build 18)
 - **Currency:** Thai baht (฿) by default, configurable per garage
 
 ## Initial accounts
@@ -330,14 +330,17 @@ On a repair order page, the **Customer bill** panel has three buttons:
 - **A5** — 148 × 210 mm
 - **80mm** — 80mm thermal receipt roll
 
-The 80mm layout is a narrow single-column receipt with compact type, a reduced item table, and a page height that follows the content for continuous roll printers. The former B4 option and any old B4 default are mapped to the 80mm thermal layout.
+The 80mm layout is a narrow single-column receipt with compact type, a reduced item table and a fixed 80 × 297 mm page so browser print engines and thermal drivers render it reliably. The former B4 option and any old B4 default are mapped to the 80mm thermal layout.
 
 The garage's default paper button is highlighted. The preview has a **Print / Save PDF** button. In the browser print dialog:
 
 1. Select the matching paper size (A4, A5 or 80mm thermal roll).
-2. Use **Default** margins and **100%** (or Default) scale.
-3. Enable **Background graphics** so the table header and colour accents print.
-4. Print, or choose **Save as PDF**.
+2. For 80mm printing, select **80 × 297 mm** as the paper size; if your printer lists a dedicated 80mm roll, use that instead.
+3. Use **Default** margins and **100%** (or Default) scale; do not use "Shrink to fit".
+4. Enable **Background graphics** so the table header and colour accents print.
+5. Print, or choose **Save as PDF**.
+
+For Firefox: open **Print Preview**, select the 80mm thermal printer, choose the **80 × 297 mm** paper size, and set scale to **100%**. A blank receipt with only feed/cut usually means the printer driver paper size does not match the page size selected in this dialog.
 
 The matching `@page` size and margins are included in the bill. Useful URLs:
 

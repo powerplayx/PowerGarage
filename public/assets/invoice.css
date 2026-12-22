@@ -49,7 +49,7 @@ a { color: inherit; }
 
 .paper-thermal {
     --base-size: 9px;
-    --pad-size: 3mm;
+    --pad-size: 4mm;
     --company-size: 14px;
     --title-size: 18px;
     --meta-size: 8px;
@@ -131,6 +131,15 @@ a { color: inherit; }
 .print-button:hover { background: #ffb43a; }
 
 /* Page preview */
+.thermal-print-hint {
+    padding: 8px 22px;
+    color: #7a4b07;
+    font-size: 12px;
+    line-height: 1.45;
+    background: #fff6e5;
+    border-bottom: 1px solid #f2d39b;
+}
+
 .preview-wrap {
     min-height: calc(100vh - 58px);
     padding: 26px 18px 58px;

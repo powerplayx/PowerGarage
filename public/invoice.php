@@ -75,9 +75,6 @@ header('Content-Type: text/html; charset=UTF-8');
             margin: <?= e($paperMargin) ?>;
         }
     </style>
-    <?php if ($paper === 'THERMAL'): ?>
-        <style id="thermal-page-style">@page { size: <?= e($paperCss) ?>; margin: <?= e($paperMargin) ?>; }</style>
-    <?php endif; ?>
 </head>
 <body class="paper-<?= e(strtolower($paper)) ?>">
 <div class="preview-toolbar no-print">
@@ -94,6 +91,9 @@ header('Content-Type: text/html; charset=UTF-8');
         <button class="print-button" type="button" onclick="window.print()">Print / Save PDF</button>
     </div>
 </div>
+<?php if ($paper === 'THERMAL'): ?>
+<div class="thermal-print-hint no-print">80mm thermal print: in the print dialog choose the 80mm printer, Paper Size 80 × 297 mm (or your 80mm roll), and 100% scale.</div>
+<?php endif; ?>
 
 <div class="preview-wrap">
     <article class="sheet">
@@ -269,29 +269,6 @@ header('Content-Type: text/html; charset=UTF-8');
         </div>
     </article>
 </div>
-
-<?php if ($paper === 'THERMAL'): ?>
-<script>
-    (function () {
-        var pageStyle = document.getElementById('thermal-page-style');
-        var sheet = document.querySelector('.sheet');
-        if (!pageStyle || !sheet) return;
-        function updateThermalPage() {
-            var heightPx = sheet.getBoundingClientRect().height;
-            if (heightPx <= 0) return;
-            var heightMm = Math.ceil(heightPx * 25.4 / 96) + 1;
-            pageStyle.textContent = '@page { size: 80mm ' + heightMm + 'mm; margin: <?= e($paperMargin) ?>; }';
-        }
-        window.addEventListener('load', updateThermalPage);
-        window.addEventListener('beforeprint', updateThermalPage);
-        window.addEventListener('resize', updateThermalPage);
-        if (document.fonts && document.fonts.ready) {
-            document.fonts.ready.then(updateThermalPage);
-        }
-        if (document.readyState === 'complete') updateThermalPage();
-    })();
-</script>
-<?php endif; ?>
 
 <?php if ($autoPrint): ?>
 <script>

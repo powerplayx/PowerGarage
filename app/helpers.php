@@ -160,7 +160,7 @@ function print_paper_options(): array
         ],
         'THERMAL' => [
             'css' => '80mm 297mm',
-            'margin' => '3mm',
+            'margin' => '4mm',
             'label' => '80mm Thermal',
             'choice' => '80mm Thermal — thermal roll',
             'button' => '80mm',
